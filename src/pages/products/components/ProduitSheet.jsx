@@ -92,17 +92,35 @@ export function ProduitSheet({ open, onOpenChange, produit, onSave }) {
       }
     })
 
-    const finalForm = {
-      ...form,
-      technicalSpecifications: specifications
+    // FormData : obligatoire pour envoyer des fichiers (multipart/form-data)
+    const formData = new FormData()
+
+    // Champs texte : on n'envoie que ceux qui ont une valeur
+    const textFields = ['titre', 'reference', 'description', 'categoryId', 'brandId']
+    textFields.forEach((field) => {
+      if (form[field]) {
+        formData.append(field, form[field])
+      }
+    })
+
+    // En multipart tout est du texte : on envoie l'objet en JSON (le backend fera JSON.parse)
+    formData.append('technicalSpecifications', JSON.stringify(specifications))
+
+    // Fichiers : les noms "image" et "datasheet" doivent correspondre au middleware multer du backend
+    if (imageFile) {
+      formData.append('image', imageFile)
+    }
+    if (datasheetFile) {
+      formData.append('datasheet', datasheetFile)
     }
 
     try {
       const token = localStorage.getItem("token")
 
+      // Pas de Content-Type à la main : axios ajoute multipart/form-data + boundary tout seul
       const response = await axios.post(
         `${import.meta.env.VITE_API_URL}/products`,
-        finalForm,
+        formData,
         {
           headers: {
             Authorization: `Bearer ${token}`
