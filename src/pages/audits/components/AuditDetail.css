@@ -1,0 +1,122 @@
+/*
+ * Fenêtre de détail d'une demande d'audit (même style que le détail d'un devis).
+ */
+@reference '../../../styles/index.css';
+
+.audit-detail {
+  @apply gap-4 sm:max-w-2xl;
+  border-radius: 20px;
+  padding: 24px;
+}
+
+/* ================= EN-TÊTE ================= */
+.audit-detail__header {
+  @apply flex-row items-center gap-3 text-left;
+}
+
+.audit-detail__header-icon {
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary;
+}
+
+.audit-detail__header-icon svg {
+  @apply size-5;
+}
+
+.audit-detail__badges {
+  @apply flex flex-wrap gap-2;
+}
+
+/* ================= CORPS ================= */
+.audit-detail__body {
+  @apply -mx-6 max-h-[62vh] space-y-5 overflow-y-auto px-6;
+}
+
+/* contact */
+.audit-detail__contact {
+  @apply flex flex-wrap items-center gap-3 rounded-xl border bg-muted/50 p-4;
+}
+
+.audit-detail__avatar {
+  @apply flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground;
+}
+
+.audit-detail__name {
+  @apply font-semibold text-foreground;
+}
+
+.audit-detail__job {
+  @apply text-xs text-muted-foreground;
+}
+
+.audit-detail__contact-links {
+  @apply flex flex-col gap-1 text-sm sm:ml-auto sm:items-end;
+}
+
+.audit-detail__contact-links a {
+  @apply flex items-center gap-2 text-foreground underline-offset-4 hover:underline;
+}
+
+.audit-detail__contact-links svg {
+  @apply size-3.5 text-muted-foreground;
+}
+
+/* sections */
+.audit-detail__section {
+  @apply space-y-3;
+}
+
+.audit-detail__section-title {
+  @apply flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase;
+}
+
+.audit-detail__section-title svg {
+  @apply size-3.5;
+}
+
+.audit-detail__grid {
+  @apply grid gap-x-6 gap-y-3 rounded-xl border p-4 sm:grid-cols-2;
+}
+
+.audit-detail__row dt {
+  @apply text-xs text-muted-foreground;
+}
+
+.audit-detail__row dd {
+  @apply text-sm font-medium text-foreground;
+  overflow-wrap: anywhere;
+}
+
+.audit-detail__label {
+  @apply text-xs font-medium text-muted-foreground;
+}
+
+.audit-detail__chips {
+  @apply flex flex-wrap gap-1.5;
+}
+
+.audit-detail__text {
+  @apply space-y-1;
+}
+
+.audit-detail__text p:last-child {
+  @apply text-sm leading-relaxed whitespace-pre-line text-foreground;
+}
+
+.audit-detail__message {
+  @apply rounded-xl border-l-4 border-primary/40 bg-muted px-4 py-3 text-sm leading-relaxed whitespace-pre-line text-foreground;
+}
+
+.audit-detail__close {
+  border-radius: 10px;
+  padding-inline: 20px;
+}
+
+@media (max-width: 640px) {
+  .audit-detail {
+    padding: 20px 16px;
+  }
+
+  .audit-detail__body {
+    @apply -mx-4 px-4;
+  }
+}

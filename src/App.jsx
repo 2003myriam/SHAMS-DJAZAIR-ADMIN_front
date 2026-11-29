@@ -14,6 +14,7 @@ import { ChangePassword } from '@/pages/change-password/ChangePassword'
 import { Produits } from '@/pages/products/Produits'
 import Marque from './pages/marques/Marque'
 import Devis from './pages/devis/Devis'
+import Audits from './pages/audits/Audits'
 import Commande from './pages/commande/Commande'
 import Category from './pages/categories/Category'
 import Notification from './pages/notification/Notification'
@@ -42,6 +43,7 @@ export default function App() {
             <Route path='/produits' element={<Produits />} />
             <Route path='/marques' element={<Marque />} />
             <Route path='/devis' element={<Devis />} />
+            <Route path='/audits' element={<Audits />} />
             <Route path='/commande' element={<Commande />} />
             <Route path='/categorie' element={<Category />} />
             <Route path='/notification' element={<Notification />} />

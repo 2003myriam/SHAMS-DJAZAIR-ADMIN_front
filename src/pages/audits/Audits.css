@@ -1,0 +1,206 @@
+/*
+ * Styles de la page Demandes d'audit (affichage en cartes).
+ * Couleurs : variables de src/styles/theme.css (mode sombre automatique).
+ */
+@reference '../../styles/index.css';
+
+/* ================= BARRE D'OUTILS ================= */
+.audits__toolbar {
+  @apply flex-wrap lg:flex-nowrap;
+}
+
+.audits__filter {
+  @apply h-10! w-full shrink-0 shadow-sm sm:w-44;
+}
+
+.audits__filter--wide {
+  @apply sm:w-56;
+}
+
+/* ================= LISTE (un panneau, une ligne par demande) ================= */
+.audits__list {
+  @apply overflow-hidden rounded-xl border bg-card shadow-xs;
+}
+
+.audit-row {
+  @apply relative grid cursor-pointer items-center gap-x-5 border-b px-5 py-3.5 transition-colors;
+  /* entreprise | type | wilaya | reçue | statut | > */
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 2fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 8.5rem 1rem;
+}
+
+.audit-row:last-child {
+  @apply border-b-0;
+}
+
+.audit-row:not(.audit-row--header):hover {
+  @apply bg-muted/50;
+}
+
+.audit-row:focus-visible {
+  @apply bg-muted/50 outline-none;
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+/* fin liseré à gauche, uniquement pour les demandes urgentes / critiques */
+.audit-row--urgente::before,
+.audit-row--critique::before {
+  content: "";
+  @apply absolute inset-y-0 left-0 w-0.5;
+}
+
+.audit-row--urgente::before { @apply bg-amber-500; }
+.audit-row--critique::before { @apply bg-red-500; }
+
+/* ligne d'en-têtes */
+.audit-row--header {
+  @apply cursor-default bg-muted/40 py-2.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase;
+}
+
+/* entreprise + contact */
+.audit-row__who {
+  @apply flex min-w-0 items-center gap-3;
+}
+
+.audit-row__avatar {
+  @apply flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted text-xs font-semibold text-muted-foreground;
+}
+
+.audit-row__company {
+  @apply flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground;
+}
+
+.audit-row__company > span:first-child {
+  @apply truncate;
+}
+
+.audit-row__contact {
+  @apply mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[13px] text-muted-foreground;
+}
+
+.audit-row__sep {
+  @apply opacity-50;
+}
+
+.audit-row__phone {
+  @apply whitespace-nowrap tabular-nums underline-offset-4 hover:text-foreground hover:underline;
+}
+
+/* types d'audit */
+.audit-row__types {
+  @apply flex min-w-0 flex-wrap gap-1.5;
+}
+
+/* cellules simples (wilaya, date) */
+.audit-row__cell {
+  @apply flex min-w-0 items-center gap-1.5 truncate text-[13px] text-foreground;
+}
+
+.audit-row__cell-icon {
+  @apply hidden size-3.5 shrink-0 text-muted-foreground;
+}
+
+/* statut : pastille + texte, sans fond */
+.audit-state {
+  @apply flex items-center text-[13px] font-medium whitespace-nowrap text-foreground;
+}
+
+.audit-row__chevron {
+  @apply size-4 text-muted-foreground/60 transition-transform;
+}
+
+.audit-row:hover .audit-row__chevron {
+  @apply translate-x-0.5 text-foreground;
+}
+
+/* tablette : en-têtes masqués, chaque demande sur 3 lignes */
+@media (max-width: 1100px) {
+  .audit-row--header { @apply hidden; }
+
+  .audit-row {
+    @apply gap-y-2.5 py-4;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+
+  .audit-row__who { grid-column: 1 / 4; grid-row: 1; }
+  .audit-state { grid-column: 4; grid-row: 1; }
+  .audit-row__chevron { grid-column: 5; grid-row: 1; }
+  .audit-row__types { grid-column: 1 / -1; grid-row: 2; @apply pl-12; }
+  .audit-row__cell { grid-row: 3; @apply text-muted-foreground; }
+  .audit-row__cell--place { grid-column: 1; @apply pl-12; }
+  .audit-row__cell--date { grid-column: 2; }
+  .audit-row__cell-icon { @apply block; }
+}
+
+/* mobile */
+@media (max-width: 560px) {
+  .audit-row {
+    @apply px-4;
+  }
+
+  .audit-row__chevron { @apply hidden; }
+  .audit-row__who { grid-column: 1 / 4; }
+  .audit-state { grid-column: 4 / -1; }
+  .audit-row__types,
+  .audit-row__cell--place { @apply pl-0; }
+}
+
+/* ================= ÉTIQUETTES ================= */
+.audit-chip {
+  @apply inline-flex max-w-full items-center truncate rounded-md border bg-background px-2 py-0.5 text-xs font-medium text-foreground;
+}
+
+.audit-chip--more {
+  @apply text-muted-foreground;
+}
+
+.audit-chip--soft {
+  @apply border-transparent bg-primary/10 text-primary;
+}
+
+/* statut */
+.audit-status {
+  @apply inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+
+.audit-status--nouveau { @apply bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300; }
+.audit-status--contacte { @apply bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300; }
+.audit-status--planifie { @apply bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300; }
+.audit-status--en_cours { @apply bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-300; }
+.audit-status--rapport_envoye { @apply bg-teal-100 text-teal-800 dark:bg-teal-500/15 dark:text-teal-300; }
+.audit-status--termine { @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300; }
+.audit-status--annule { @apply bg-slate-200 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300; }
+
+/* pastille dans la liste du filtre */
+.audit-status__dot {
+  @apply mr-2 inline-block size-2 rounded-full p-0;
+}
+
+.audit-status__dot.audit-status--nouveau { @apply bg-sky-500; }
+.audit-status__dot.audit-status--contacte { @apply bg-violet-500; }
+.audit-status__dot.audit-status--planifie { @apply bg-amber-500; }
+.audit-status__dot.audit-status--en_cours { @apply bg-indigo-500; }
+.audit-status__dot.audit-status--rapport_envoye { @apply bg-teal-500; }
+.audit-status__dot.audit-status--termine { @apply bg-emerald-500; }
+.audit-status__dot.audit-status--annule { @apply bg-slate-400; }
+
+/* urgence */
+.audit-urgency {
+  @apply inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap;
+}
+
+.audit-urgency svg {
+  @apply size-3.5;
+}
+
+.audit-urgency--normale { @apply bg-muted text-muted-foreground; }
+.audit-urgency--urgente { @apply bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300; }
+.audit-urgency--critique { @apply bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300; }
+
+/* ================= ÉTAT VIDE ================= */
+.audits__empty {
+  @apply flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center text-sm text-muted-foreground;
+}
+
+.audits__empty svg {
+  @apply size-8 opacity-60;
+}

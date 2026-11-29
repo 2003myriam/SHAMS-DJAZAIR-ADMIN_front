@@ -9,7 +9,7 @@ import { FaRegBell } from "react-icons/fa";
 export const MENU_ITEMS = [
   // { key: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
   { key: 'Products', label: 'Produits', icon: AiOutlineProduct },
-  { key: 'Orders', label: 'Commande', icon: FiFileText },
+  { key: 'Orders', label: 'Demandes', icon: FiFileText },
   { key: 'Contacts', label: 'Contacts', icon: RiContactsBook2Line },
   // { key: 'Documents', label: 'Documents', icon: FiFolder },
   { key: 'Employees', label: 'Employés', icon: FiBriefcase },
@@ -26,6 +26,7 @@ export const MENU_ITEMS2 = [
   // PARENT commande
   {key: 'Orders', label: 'Toutes les commandes',parent: 'Orders',path: '/commande',},
   {key: 'quote', label: 'Demande de devis',parent: 'Orders',path: '/devis',},
+  {key: 'audit', label: "Demande d'audit",parent: 'Orders',path: '/audits',},
   // PARENT contacts (clients + fournisseurs)
   {key: 'Clients', label: 'Clients du site',parent: 'Contacts',path: '/clients',},
   {key: 'CommercialClients', label: 'Clients commerciaux',parent: 'Contacts',path: '/clients-commerciaux',},
