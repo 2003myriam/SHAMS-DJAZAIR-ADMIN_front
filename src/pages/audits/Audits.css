@@ -24,8 +24,8 @@
 
 .audit-row {
   @apply relative grid cursor-pointer items-center gap-x-5 border-b px-5 py-3.5 transition-colors;
-  /* entreprise | type | wilaya | reçue | statut | > */
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 2fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 8.5rem 1rem;
+  /* entreprise | type | assigné | wilaya | reçue | statut | > */
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.8fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr) 8.5rem 1rem;
 }
 
 .audit-row:last-child {
@@ -99,6 +99,23 @@
   @apply hidden size-3.5 shrink-0 text-muted-foreground;
 }
 
+/* personne assignée */
+.audit-row__assignee {
+  @apply flex min-w-0 items-center gap-2 text-[13px] font-medium text-foreground;
+}
+
+.audit-row__assignee--none {
+  @apply font-normal text-muted-foreground italic;
+}
+
+.audit-row__assignee-avatar {
+  @apply flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary not-italic;
+}
+
+.audit-row__cell-icon--always {
+  @apply block;
+}
+
 /* statut : pastille + texte, sans fond */
 .audit-state {
   @apply flex items-center text-[13px] font-medium whitespace-nowrap text-foreground;
@@ -118,12 +135,13 @@
 
   .audit-row {
     @apply gap-y-2.5 py-4;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto auto;
   }
 
-  .audit-row__who { grid-column: 1 / 4; grid-row: 1; }
-  .audit-state { grid-column: 4; grid-row: 1; }
-  .audit-row__chevron { grid-column: 5; grid-row: 1; }
+  .audit-row__who { grid-column: 1 / 5; grid-row: 1; }
+  .audit-state { grid-column: 5; grid-row: 1; }
+  .audit-row__chevron { grid-column: 6; grid-row: 1; }
+  .audit-row__assignee { grid-column: 3; grid-row: 3; }
   .audit-row__types { grid-column: 1 / -1; grid-row: 2; @apply pl-12; }
   .audit-row__cell { grid-row: 3; @apply text-muted-foreground; }
   .audit-row__cell--place { grid-column: 1; @apply pl-12; }
@@ -138,8 +156,9 @@
   }
 
   .audit-row__chevron { @apply hidden; }
-  .audit-row__who { grid-column: 1 / 4; }
-  .audit-state { grid-column: 4 / -1; }
+  .audit-row__who { grid-column: 1 / 5; }
+  .audit-state { grid-column: 5 / -1; }
+  .audit-row__assignee { grid-column: 1 / -1; grid-row: 4; }
   .audit-row__types,
   .audit-row__cell--place { @apply pl-0; }
 }

@@ -1,0 +1,167 @@
+/*
+ * Page de détail d'une demande d'audit (/audits/:id).
+ * À gauche : les infos remplies par le client. À droite : le suivi interne.
+ */
+@reference '../../styles/index.css';
+
+/* ================= RETOUR ================= */
+.audit-page__back {
+  @apply mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground;
+}
+
+.audit-page__back svg {
+  @apply size-4;
+}
+
+/* ================= EN-TÊTE ================= */
+.audit-page__head {
+  @apply mb-6 flex flex-wrap items-end justify-between gap-4 border-b pb-5;
+}
+
+.audit-page__title {
+  @apply truncate text-2xl font-bold tracking-tight sm:text-3xl;
+}
+
+.audit-page__subtitle {
+  @apply mt-1 text-sm text-muted-foreground;
+}
+
+.audit-page__badges {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.audit-page__status {
+  @apply rounded-md border bg-card px-2.5 py-1 shadow-xs;
+}
+
+/* ================= MISE EN PAGE ================= */
+.audit-page__layout {
+  @apply grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px];
+}
+
+.audit-page__main {
+  @apply space-y-5;
+}
+
+/* la colonne de suivi reste visible au défilement */
+.audit-page__side {
+  @apply lg:sticky lg:top-20;
+}
+
+/* ================= CARTES ================= */
+.audit-page__card {
+  @apply space-y-3 rounded-xl border bg-card p-5 shadow-xs;
+}
+
+.audit-page__card-title {
+  @apply flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase;
+}
+
+.audit-page__card-title svg {
+  @apply size-3.5;
+}
+
+/* lignes libellé / valeur */
+.audit-page__grid {
+  @apply grid gap-x-8 gap-y-4 sm:grid-cols-2;
+}
+
+.audit-page__grid--single {
+  @apply sm:grid-cols-1;
+}
+
+.audit-page__row dt {
+  @apply text-xs text-muted-foreground;
+}
+
+.audit-page__row dd {
+  @apply mt-0.5 text-sm font-medium text-foreground;
+  overflow-wrap: anywhere;
+}
+
+.audit-page__label {
+  @apply pt-1 text-xs font-medium text-muted-foreground;
+}
+
+.audit-page__chips {
+  @apply flex flex-wrap gap-1.5;
+}
+
+.audit-page__text {
+  @apply space-y-1 border-t pt-3;
+}
+
+.audit-page__text p:last-child {
+  @apply text-sm leading-relaxed whitespace-pre-line text-foreground;
+}
+
+.audit-page__message {
+  @apply rounded-lg border-l-4 border-primary/40 bg-muted px-4 py-3 text-sm leading-relaxed whitespace-pre-line text-foreground;
+}
+
+/* ================= CONTACT ================= */
+.audit-page__contact {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.audit-page__avatar {
+  @apply flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground;
+}
+
+.audit-page__name {
+  @apply font-semibold text-foreground;
+}
+
+.audit-page__muted {
+  @apply text-xs text-muted-foreground;
+}
+
+.audit-page__contact-links {
+  @apply flex flex-col gap-1 text-sm sm:ml-auto sm:items-end;
+}
+
+.audit-page__contact-links a {
+  @apply flex items-center gap-2 text-foreground underline-offset-4 hover:underline;
+}
+
+.audit-page__contact-links svg {
+  @apply size-3.5 text-muted-foreground;
+}
+
+/* ================= SUIVI (formulaire admin) ================= */
+.audit-suivi {
+  @apply space-y-4;
+}
+
+.audit-suivi__grid {
+  @apply grid gap-4;
+}
+
+.audit-suivi__field {
+  @apply flex min-w-0 flex-col gap-1.5;
+}
+
+.audit-suivi__field label {
+  @apply text-xs font-medium text-muted-foreground;
+}
+
+.audit-suivi__hint {
+  @apply font-normal opacity-70;
+}
+
+.audit-suivi__control {
+  @apply h-9! w-full bg-background shadow-xs;
+}
+
+.audit-suivi__notes {
+  @apply min-h-24 resize-y bg-background text-sm shadow-xs;
+}
+
+.audit-suivi__actions {
+  @apply flex justify-end gap-2 border-t pt-4;
+}
+
+/* icône calendrier blanche en mode sombre */
+.dark .audit-suivi__control[type="date"] {
+  color-scheme: dark;
+}
