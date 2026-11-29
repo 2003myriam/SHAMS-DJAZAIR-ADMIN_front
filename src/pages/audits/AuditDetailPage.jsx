@@ -8,6 +8,7 @@ import {
     Building2,
     ClipboardCheck,
     Cpu,
+    History,
     Mail,
     MessageSquare,
     Phone,
@@ -283,6 +284,60 @@ function AuditDetailPage() {
                                     </Row>
                                     <Row label="Notes internes">{audit.internalNotes}</Row>
                                 </dl>
+                            )}
+                        </Card>
+
+                        {/* ===== Historique : une ligne par "Enregistrer" (le plus récent en haut) ===== */}
+                        <Card icon={History} title="Historique">
+                            {!audit.history || audit.history.length === 0 ? (
+                                <p className="audit-history__empty">Aucun changement pour le moment.</p>
+                            ) : (
+                                <ul className="audit-history">
+                                    {[...audit.history].reverse().map((h) => (
+                                        <li key={h._id} className="audit-history__item">
+                                            <span className="audit-history__dot" />
+
+                                            {/* qui + quand */}
+                                            <p className="audit-history__head">
+                                                <span className="audit-history__by">
+                                                    {h.by ? `${h.by.firstName || ''} ${h.by.lastName || ''}`.trim() : 'Utilisateur'}
+                                                </span>
+                                                <span className="audit-history__date">
+                                                    {new Date(h.date).toLocaleString('fr-FR', {
+                                                        day: 'numeric',
+                                                        month: 'short',
+                                                        year: 'numeric',
+                                                        hour: '2-digit',
+                                                        minute: '2-digit',
+                                                    })}
+                                                </span>
+                                            </p>
+
+                                            {/* ce qui a changé */}
+                                            {h.status && (
+                                                <p className="audit-history__change">
+                                                    Statut :{' '}
+                                                    <span className="audit-state">
+                                                        <span className={`audit-status__dot audit-status--${h.status}`} />
+                                                        {AUDIT_STATUS[h.status] || h.status}
+                                                    </span>
+                                                </p>
+                                            )}
+                                            {h.assignedTo !== undefined && (
+                                                <p className="audit-history__change">
+                                                    Assigné à :{' '}
+                                                    <strong>
+                                                        {h.assignedTo
+                                                            ? `${h.assignedTo.firstName || ''} ${h.assignedTo.lastName || ''}`.trim()
+                                                            : 'Non assigné'}
+                                                    </strong>
+                                                </p>
+                                            )}
+
+                                            {h.note && <p className="audit-history__note">{h.note}</p>}
+                                        </li>
+                                    ))}
+                                </ul>
                             )}
                         </Card>
                     </aside>

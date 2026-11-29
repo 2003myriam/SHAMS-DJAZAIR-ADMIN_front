@@ -43,9 +43,60 @@
   @apply space-y-5;
 }
 
-/* la colonne de suivi reste visible au défilement */
+/* colonne de droite : suivi + historique */
 .audit-page__side {
-  @apply lg:sticky lg:top-20;
+  @apply space-y-5;
+}
+
+/* ================= HISTORIQUE (frise verticale) ================= */
+.audit-history {
+  @apply relative max-h-[420px] space-y-4 overflow-y-auto pr-1;
+}
+
+.audit-history__item {
+  @apply relative pl-5;
+}
+
+/* trait vertical qui relie les points */
+.audit-history__item::before {
+  content: "";
+  @apply absolute top-4 -bottom-4 left-[3px] w-px bg-border;
+}
+
+.audit-history__item:last-child::before {
+  @apply hidden;
+}
+
+.audit-history__dot {
+  @apply absolute top-1.5 left-0 size-[7px] rounded-full bg-primary ring-4 ring-primary/10;
+}
+
+.audit-history__head {
+  @apply flex flex-wrap items-baseline justify-between gap-x-2 text-sm;
+}
+
+.audit-history__by {
+  @apply font-semibold text-foreground;
+}
+
+.audit-history__date {
+  @apply text-xs text-muted-foreground tabular-nums;
+}
+
+.audit-history__change {
+  @apply mt-1 flex flex-wrap items-center gap-1 text-[13px] text-muted-foreground;
+}
+
+.audit-history__change strong {
+  @apply font-medium text-foreground;
+}
+
+.audit-history__note {
+  @apply mt-1.5 rounded-md bg-muted px-3 py-2 text-[13px] leading-relaxed whitespace-pre-line text-foreground;
+}
+
+.audit-history__empty {
+  @apply text-sm text-muted-foreground;
 }
 
 /* ================= CARTES ================= */
