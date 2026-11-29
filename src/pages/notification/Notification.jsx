@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import axios from "axios"
 import { useNavigate } from "react-router-dom"
-import { Check, CheckCheck, FileText, ShoppingCart, Trash2 } from "lucide-react"
+import { Check, CheckCheck, ClipboardCheck, FileText, ShoppingCart, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,6 +36,43 @@ const formatDate = (date) =>
         hour: "2-digit",
         minute: "2-digit",
     })
+
+// ==========================================
+// Affichage selon le type de notification
+// Pour un nouveau type : ajouter une ligne ici (+ la couleur .notif__icon--<type> dans le CSS)
+//   label  : étiquette affichée sur la carte
+//   icon   : icône lucide
+//   link   : page ouverte au clic (id = élément lié, related = élément peuplé par le backend)
+// ==========================================
+const NOTIF_TYPES = {
+    commande: {
+        label: "Commande",
+        icon: ShoppingCart,
+        link: (id, related) => listLink("/commande", id, related?.orderNumber),
+    },
+    devis: {
+        label: "Devis",
+        icon: FileText,
+        link: (id, related) => listLink("/devis", id, related?.email),
+    },
+    audit: {
+        label: "Audit",
+        icon: ClipboardCheck,
+        // les audits ont une page détail : on l'ouvre directement
+        link: (id) => `/audits/${id}`,
+    },
+}
+
+// Lien vers une liste avec l'id + une recherche pour retrouver l'élément
+// même s'il n'est pas sur la 1re page
+const listLink = (path, id, search) => {
+    const params = new URLSearchParams({ id })
+    if (search) params.set("search", search)
+    return `${path}?${params}`
+}
+
+// type inconnu → affiché comme un devis (comportement d'avant)
+const getNotifType = (type) => NOTIF_TYPES[type] || NOTIF_TYPES.devis
 
 function Notification() {
     // Liste de toutes les notifications
@@ -177,12 +214,8 @@ function Notification() {
 
         const related = typeof notif.relatedId === "object" ? notif.relatedId : null
         const id = related?._id || notif.relatedId
-        // recherche pour retrouver l'élément même s'il n'est pas sur la 1re page
-        const search = notif.type === "commande" ? related?.orderNumber : related?.email
-        const params = new URLSearchParams({ id })
-        if (search) params.set("search", search)
-        // naviguer vers la demande souhaité selon la notif 
-        navigate(`/${notif.type === "commande" ? "commande" : "devis"}?${params}`)
+        // naviguer vers la commande, le devis ou l'audit selon la notif
+        navigate(getNotifType(notif.type).link(id, related))
     }
 
     return (
@@ -193,7 +226,7 @@ function Notification() {
                 <div className="produits__top">
                     <div>
                         <h1 className="produits__title">Notifications</h1>
-                        <p className="produits__subtitle">Les nouvelles commandes et demandes de devis.</p>
+                        <p className="produits__subtitle">Les nouvelles commandes, demandes de devis et demandes d'audit.</p>
                     </div>
 
                     <div className="notif__toolbar">
@@ -236,7 +269,8 @@ function Notification() {
 
                 <div className="notif__list">
                     {notifications.map((notif) => {
-                        const isCommande = notif.type === "commande"
+                        const notifType = getNotifType(notif.type)
+                        const NotifIcon = notifType.icon
                         const clickable = Boolean(notif.relatedId)
 
                         return (
@@ -250,12 +284,12 @@ function Notification() {
                             >
                                 {/* Icône selon le type */}
                                 <div className={`notif__icon notif__icon--${notif.type}`}>
-                                    {isCommande ? <ShoppingCart /> : <FileText />}
+                                    <NotifIcon />
                                 </div>
 
                                 <div className="notif__body">
                                     <div className="notif__head">
-                                        <span className="notif__type">{isCommande ? "Commande" : "Devis"}</span>
+                                        <span className="notif__type">{notifType.label}</span>
                                         {!notif.isRead && <Badge className="notif__new">Nouveau</Badge>}
                                         <span className="notif__date">{formatDate(notif.created_at)}</span>
                                     </div>

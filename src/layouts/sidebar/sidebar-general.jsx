@@ -39,13 +39,14 @@ export function SidebarGeneral() {
   // Compteur des notif 
   const commandesCount = notifications.filter(notife => notife.type === "commande" && notife.isRead === false).length
   const devisCount = notifications.filter(notife => notife.type === "devis" && notife.isRead === false).length
-  const totalCommandes = commandesCount + devisCount
+  const auditsCount = notifications.filter(notife => notife.type === "audit" && notife.isRead === false).length
+  const totalCommandes = commandesCount + devisCount + auditsCount
   return (
     <>
       {/* Sidebar1 reçoit la fonction pour modifier selected */}
       <Sidebar1 selected={selected} setSelected={setSelected} totalCommandes={totalCommandes} />
       {/* Sidebar2 reçoit la valeur actuelle */}
-      <Sidebar2 selected={selected} commandesCount={commandesCount} devisCount={devisCount} />
+      <Sidebar2 selected={selected} commandesCount={commandesCount} devisCount={devisCount} auditsCount={auditsCount} />
     </>
   )
 }

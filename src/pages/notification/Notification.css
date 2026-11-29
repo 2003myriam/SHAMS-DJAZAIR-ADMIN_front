@@ -139,6 +139,11 @@
   color: #d97706;
 }
 
+.notif__icon--audit {
+  background: color-mix(in srgb, #059669 13%, transparent);
+  color: #059669;
+}
+
 /* ---------- Contenu ---------- */
 .notif__body {
   flex: 1 1 auto;

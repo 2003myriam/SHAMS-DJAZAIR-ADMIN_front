@@ -8,7 +8,7 @@ import { findActiveItem, MENU_ITEMS2 } from '@/layouts/data/sidebar-data'
 import './sidebar2.css'
 
 // Sidebar de texte : liens de la section choisie dans Sidebar1
-export function Sidebar2({ selected, commandesCount, devisCount }) {
+export function Sidebar2({ selected, commandesCount, devisCount, auditsCount }) {
   const { pathname } = useLocation()
   // ouverture / fermeture gérées par le SidebarProvider
   // (bouton du header, Ctrl+B)
@@ -59,6 +59,10 @@ export function Sidebar2({ selected, commandesCount, devisCount }) {
 
             {item.key === 'quote' && devisCount > 0 && (
               <span className="notification-badge">{devisCount}</span>
+            )}
+
+            {item.key === 'audit' && auditsCount > 0 && (
+              <span className="notification-badge">{auditsCount}</span>
             )}
           </MenuItem>
         ))}
