@@ -17,7 +17,6 @@ export const AUDIT_URGENCY = {
 }
 
 export const AUDIT_TYPES = {
-    solaire_photovoltaique: "Solaire photovoltaïque",
     electricite_industrielle: "Électricité industrielle",
     automatisation_robotique: "Automatisation & robotique",
     batiment_domotique: "Bâtiment & domotique",
@@ -27,9 +26,6 @@ export const AUDIT_TYPES = {
 }
 
 export const AUDIT_OBJECTIVES = {
-    reduire_couts_energetiques: "Réduire les coûts énergétiques",
-    autoconsommation_solaire: "Autoconsommation solaire",
-    decarbonation: "Décarbonation",
     fiabiliser_reduire_pannes: "Fiabiliser / réduire les pannes",
     maintenance_predictive: "Maintenance prédictive",
     moderniser_migrer: "Moderniser / migrer",
