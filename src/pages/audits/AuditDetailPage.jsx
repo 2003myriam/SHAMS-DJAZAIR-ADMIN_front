@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
     AlertTriangle,
@@ -13,12 +13,15 @@ import {
     MessageSquare,
     Phone,
     Target,
+    Trash2,
     UserRound,
 } from 'lucide-react'
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
+import { Button } from '@/components/ui/button'
 import { usePermission } from '@/hooks/usePermission'
 import AuditSuivi from './components/AuditSuivi'
+import DeleteConfirmation from '../devis/components/DeleteConfirmation'
 import {
     AUDIT_OBJECTIVES,
     AUDIT_STATUS,
@@ -62,12 +65,33 @@ const assigneeOf = (audit, employees) => {
 
 function AuditDetailPage() {
     const { id } = useParams()
+    const navigate = useNavigate()
     const canUpdate = usePermission('audits', 'update')
+    const canDelete = usePermission('audits', 'delete') // admin uniquement
 
     const [audit, setAudit] = useState(null)
     const [employees, setEmployees] = useState([])
     const [loading, setLoading] = useState(true)
     const [notFound, setNotFound] = useState(false)
+    // boîte de confirmation de suppression ouverte ou fermée
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+
+    // ==========================================
+    // Supprimer la demande (DELETE /audit-requests/:id)
+    // ==========================================
+    const handleDelete = async () => {
+        try {
+            const token = localStorage.getItem('token')
+            await axios.delete(`${import.meta.env.VITE_API_URL}/audit-requests/${id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            })
+            setDeleteDialogOpen(false)
+            toast.success("Demande d'audit supprimée.")
+            navigate('/audits') // retour à la liste
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Impossible de supprimer la demande d'audit.")
+        }
+    }
 
     // ==========================================
     // Détail de la demande (GET /audit-requests/:id)
@@ -180,8 +204,27 @@ function AuditDetailPage() {
                             <span className={`audit-status__dot audit-status--${audit.status}`} />
                             {AUDIT_STATUS[audit.status] || audit.status}
                         </span>
+
+                        {/* Supprimer : visible seulement avec la permission audits:delete */}
+                        {canDelete && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="audit-page__delete"
+                                onClick={() => setDeleteDialogOpen(true)}
+                            >
+                                <Trash2 />Supprimer
+                            </Button>
+                        )}
                     </div>
                 </div>
+
+                {/* Confirmation avant suppression (action irréversible) */}
+                <DeleteConfirmation
+                    open={deleteDialogOpen}
+                    onOpenChange={setDeleteDialogOpen}
+                    onConfirm={handleDelete}
+                />
 
                 <div className="audit-page__layout">
                     {/* ===== Colonne principale : ce que le client a rempli ===== */}

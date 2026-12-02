@@ -216,3 +216,12 @@
 .dark .audit-suivi__control[type="date"] {
   color-scheme: dark;
 }
+
+/* Bouton Supprimer (en-tête de la page détail) : discret, rouge au survol */
+.audit-page__delete {
+  @apply text-muted-foreground;
+}
+
+.audit-page__delete:hover {
+  @apply border-destructive/40 bg-destructive/5 text-destructive;
+}
