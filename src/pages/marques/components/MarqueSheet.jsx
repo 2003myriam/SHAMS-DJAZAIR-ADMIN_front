@@ -23,22 +23,37 @@ export function MarqueSheet({ open, onOpenChange, marque, onSave }) {
   useEffect(() => {
     setForm(marque ?? EMPTY_FORM)
   }, [marque])
-  // Fichiers choisis (pour afficher leur nom)
+  // Logo choisi (fichier envoyé au backend + nom affiché)
   const [imageFile, setImageFile] = useState(null)
 
-  // SOUMISSION DU FORMULAIRE 
+  // à chaque ouverture sur une autre marque : on oublie le fichier choisi avant
+  useEffect(() => {
+    setImageFile(null)
+  }, [marque, open])
+
+  // SOUMISSION DU FORMULAIRE
   const handleSubmit = async (e) => {
     e.preventDefault()
+
+    // FormData : obligatoire pour envoyer un fichier (multipart/form-data)
+    // ⚠️ les champs texte AVANT le fichier : le backend utilise le nom pour nommer le logo
+    const formData = new FormData()
+    formData.append('name', form.name ?? '')
+    formData.append('website', form.website ?? '')
+    formData.append('isActive', String(Boolean(form.isActive)))
+    if (imageFile) {
+      formData.append('logo', imageFile) // le nom "logo" doit correspondre au backend
+    }
 
     try {
       const token = localStorage.getItem("token")
 
       if (marque) {
 
-        // MODIFICATION
+        // MODIFICATION (le logo n'est remplacé que si un nouveau fichier est choisi)
         const response = await axios.put(
           `${import.meta.env.VITE_API_URL}/brand/${marque._id}`,
-          form,
+          formData,
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -57,7 +72,7 @@ export function MarqueSheet({ open, onOpenChange, marque, onSave }) {
         // CRÉATION
         const response = await axios.post(
           `${import.meta.env.VITE_API_URL}/brand`,
-          form,
+          formData,
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -76,6 +91,8 @@ export function MarqueSheet({ open, onOpenChange, marque, onSave }) {
       console.log("Erreur lors de l'enregistrement :", error)
       console.log("Réponse du backend :", error.response?.data)
       console.log("Status :", error.response?.status)
+      // ex : « Logo invalide : seuls les formats JPG, PNG et WEBP sont autorisés. »
+      toast.error(error.response?.data?.message || "Impossible d'enregistrer la marque.")
     }
   }
   return (
@@ -162,11 +179,15 @@ export function MarqueSheet({ open, onOpenChange, marque, onSave }) {
                 <ImagePlus className="produit-sheet__upload-icon" />
                 <span className="produit-sheet__upload-label">Logo</span>
                 <span className="produit-sheet__upload-hint">
-                  {imageFile ? imageFile.logo : 'PNG, JPG…'}
+                  {imageFile
+                    ? imageFile.name
+                    : form.logo
+                      ? 'Logo actuel conservé (choisir pour remplacer)'
+                      : 'PNG, JPG, WEBP (2 Mo max)'}
                 </span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/png, image/jpeg, image/webp"
                   className="sr-only"
                   onChange={(e) => setImageFile(e.target.files[0] ?? null)}
                 />

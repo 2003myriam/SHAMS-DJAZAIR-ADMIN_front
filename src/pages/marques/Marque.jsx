@@ -12,6 +12,7 @@ import Pagination from '@mui/material/Pagination'
 import './Marque.css'
 import DeleteConfirmation from './components/DeleteConfirmation'
 import { usePermission } from '@/hooks/usePermission'
+import { fileUrl } from '@/lib/fileUrl'
 
 function Marque() {
 
@@ -174,7 +175,7 @@ function Marque() {
                                 <TableRow key={b._id}>
                                     {/* logo */}
                                     <TableCell>
-                                        {b.logo ? <img src={b.logo} alt={b.name} className="marque__logo" /> : <span>Pas d'image</span>}
+                                        {b.logo ? <img src={fileUrl(b.logo)} alt={b.name} className="marque__logo" /> : <span>Pas d'image</span>}
                                     </TableCell>
                                     {/* Titre */}
                                     <TableCell>{b.name}</TableCell>
