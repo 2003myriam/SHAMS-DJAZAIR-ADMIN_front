@@ -14,6 +14,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import "./ProduitDetail.css"
+import { fileUrl } from "@/lib/fileUrl"
 
 // Transforme une clé technique en libellé lisible
 // ex : "tensionAlimentation" -> "Tension alimentation", "indiceProtectionIP" -> "Indice protection IP"
@@ -70,7 +71,7 @@ function ProduitDetail({ open, onOpenChange, productId }) {
                             <div className="produit-detail__top">
                                 <div className="produit-detail__image">
                                     {product.image ? (
-                                        <img src={product.image} alt={product.titre} />
+                                        <img src={fileUrl(product.image)} alt={product.titre} />
                                     ) : (
                                         <ImageOff className="produit-detail__no-image" />
                                     )}
@@ -98,7 +99,7 @@ function ProduitDetail({ open, onOpenChange, productId }) {
                                     {/* Fiche technique PDF */}
                                     {product.datasheet && (
                                         <Button asChild variant="outline" className="produit-detail__datasheet">
-                                            <a href={product.datasheet} target="_blank" rel="noreferrer">
+                                            <a href={fileUrl(product.datasheet)} target="_blank" rel="noreferrer">
                                                 <FileText />Fiche technique (PDF)
                                             </a>
                                         </Button>

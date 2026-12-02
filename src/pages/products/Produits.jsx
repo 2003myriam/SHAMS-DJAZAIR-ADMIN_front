@@ -27,6 +27,7 @@ import './Produits.css'
 import DeleteConfirmation from './components/DeleteConfirmation'
 import ProduitDetail from './components/ProduitDetail'
 import { usePermission } from '@/hooks/usePermission'
+import { fileUrl } from '@/lib/fileUrl'
 
 
 
@@ -369,7 +370,7 @@ export function Produits() {
                     {p.image ? (
 
                       <img
-                        src={p.image}
+                        src={fileUrl(p.image)}
                         alt={p.titre}
                         className="produit__image"
                       />
