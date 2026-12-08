@@ -317,6 +317,10 @@ export function Produits() {
                 </TableHead>
 
                 <TableHead>
+                  Fournisseurs
+                </TableHead>
+
+                <TableHead>
                   Référence
                 </TableHead>
 
@@ -390,6 +394,10 @@ export function Produits() {
 
                   <TableCell>
                     {p.titre}
+                  </TableCell>
+                  {/* Fournisseurs */}
+                  <TableCell>
+                    {p.supplierId?.name || '-'}
                   </TableCell>
 
 

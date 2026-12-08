@@ -1,6 +1,7 @@
 // Panneau latéral (Sheet) qui s'ouvre pour ajouter ou modifier une catégorie.
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { ImagePlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -28,11 +29,14 @@ export function CategorySheet({ open, onOpenChange, category, onSave }) {
   const [form, setForm] = useState(toForm(null))
   // liste des catégories parents pour le select
   const [parents, setParents] = useState([])
+  // image choisie (fichier envoyé au backend + nom affiché)
+  const [imageFile, setImageFile] = useState(null)
 
   // à chaque ouverture : formulaire (vide ou rempli) + liste des parents à jour
   useEffect(() => {
     if (!open) return
     setForm(toForm(category))
+    setImageFile(null) // on oublie le fichier choisi avant
     axios.get(`${import.meta.env.VITE_API_URL}/categories/parents`)
       .then((response) => setParents(response.data.data || []))
       .catch(() => toast.error("Impossible de récupérer les catégories parents."))
@@ -42,6 +46,25 @@ export function CategorySheet({ open, onOpenChange, category, onSave }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
+    const isParent = form.parentCategoryId === NO_PARENT
+    // une catégorie PARENTE doit avoir une image (nouvelle, ou déjà enregistrée)
+    if (isParent && !imageFile && !form.image) {
+      toast.error("Choisissez une image : elle est obligatoire pour une catégorie parente.")
+      return
+    }
+
+    // FormData : obligatoire pour envoyer un fichier (multipart/form-data)
+    // ⚠️ les champs texte AVANT le fichier : le backend utilise le nom pour nommer l'image
+    const formData = new FormData()
+    formData.append('name', form.name ?? '')
+    formData.append('description', form.description ?? '')
+    formData.append('isActive', String(Boolean(form.isActive)))
+    // "none" => "" (le backend le transforme en null = catégorie parent)
+    formData.append('parentCategoryId', isParent ? '' : form.parentCategoryId)
+    if (imageFile) {
+      formData.append('image', imageFile) // le nom "image" doit correspondre au backend
+    }
+
     try {
       const token = localStorage.getItem("token")
       await axios({
@@ -49,11 +72,7 @@ export function CategorySheet({ open, onOpenChange, category, onSave }) {
         url: category
           ? `${import.meta.env.VITE_API_URL}/categories/${category._id}`
           : `${import.meta.env.VITE_API_URL}/categories`,
-        data: {
-          ...form,
-          // "none" => null (catégorie parent)
-          parentCategoryId: form.parentCategoryId === NO_PARENT ? null : form.parentCategoryId,
-        },
+        data: formData,
         headers: { Authorization: `Bearer ${token}` },
       })
 
@@ -173,20 +192,27 @@ export function CategorySheet({ open, onOpenChange, category, onSave }) {
           <section className="produit-sheet__section">
             <h3 className="produit-sheet__section-title">Image</h3>
 
-            {/* ======== URL de l'image =========== */}
-            <div className="produit-sheet__field">
-              <Label htmlFor="image">URL de l'image</Label>
-              <Input
-                id="image"
-                placeholder="https://..."
-                value={form.image}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    image: e.target.value
-                  })
-                }
-              />
+            {/* ======== image de la catégorie (fichier) =========== */}
+            <div className="produit-sheet__row">
+              <label className="produit-sheet__upload">
+                <ImagePlus className="produit-sheet__upload-icon" />
+                <span className="produit-sheet__upload-label">
+                  Image {form.parentCategoryId === NO_PARENT ? '(obligatoire)' : '(facultative)'}
+                </span>
+                <span className="produit-sheet__upload-hint">
+                  {imageFile
+                    ? imageFile.name
+                    : form.image
+                      ? 'Image actuelle conservée (choisir pour remplacer)'
+                      : 'Carrée, PNG, JPG ou WEBP (2 Mo max)'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/png, image/jpeg, image/webp"
+                  className="sr-only"
+                  onChange={(e) => setImageFile(e.target.files[0] ?? null)}
+                />
+              </label>
             </div>
           </section>
 

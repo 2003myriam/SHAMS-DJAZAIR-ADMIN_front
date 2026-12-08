@@ -11,6 +11,7 @@ import DeleteConfirmation from './components/DeleteConfirmation'
 import { CategorySheet } from './components/CategorySheet'
 import './Category.css'
 import { usePermission } from '@/hooks/usePermission'
+import { fileUrl } from '@/lib/fileUrl'
 
 
 
@@ -152,7 +153,7 @@ function Category() {
                                 </span>
                             )}
                             {c.image ? (
-                                <img src={c.image} alt={c.name} className="category__image" />
+                                <img src={fileUrl(c.image)} alt={c.name} className="category__image" />
                             ) : (
                                 <span className="category__image category__image--empty"><ImageOff /></span>
                             )}
