@@ -1,0 +1,14 @@
+# robots.txt du dashboard interne (espace-sdj.shamesautomation.com)
+#
+# Les robots des moteurs de recherche (Google, Bing...) lisent ce fichier
+# avant de parcourir un site. Ici on leur interdit tout le site :
+# le dashboard est réservé à l'entreprise, il ne doit pas apparaître
+# dans les résultats de recherche.
+#
+# User-agent: *   → la règle s'applique à tous les robots
+# Disallow: /     → interdit toutes les pages, à partir de la racine
+#
+# (Ce n'est pas une protection : la sécurité reste la connexion admin.)
+
+User-agent: *
+Disallow: /

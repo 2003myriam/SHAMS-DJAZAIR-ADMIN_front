@@ -1,0 +1,75 @@
+# =====================================================================
+#  Déploiement automatique du dashboard interne
+#  → https://espace-sdj.shamesautomation.com
+# =====================================================================
+#  À chaque push sur la branche main, GitHub :
+#    1. récupère le code,
+#    2. installe les dépendances,
+#    3. construit le dashboard (npm run build → dossier dist/),
+#    4. envoie le contenu de dist/ sur le serveur par FTP.
+#  On suit chaque déploiement dans l'onglet "Actions" du dépôt GitHub.
+#
+#  À configurer une seule fois dans GitHub → Settings →
+#  Secrets and variables → Actions :
+#    Secrets   : FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
+#                (compte FTP cPanel limité au dossier du dashboard)
+#    Variables : VITE_API_URL = https://api.shamesautomation.com
+# =====================================================================
+
+name: Deploy dashboard to FTP
+
+on:
+  # Déploiement automatique à chaque push sur main
+  push:
+    branches:
+      - main
+  # Bouton "Run workflow" dans l'onglet Actions, pour redéployer à la main
+  # sans faire de nouveau commit
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    # Machine Linux temporaire fournie par GitHub
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Télécharge le code du dépôt sur la machine GitHub
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 2. Installe Node.js (même version que le backend sur cPanel)
+      #    cache: npm → les installations suivantes sont plus rapides
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # 3. Installe les dépendances exactement comme dans package-lock.json
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Construit le dashboard.
+      #    Le fichier .env n'est pas sur GitHub (il est dans .gitignore) :
+      #    on donne donc l'adresse de l'API ici, depuis la variable GitHub
+      #    VITE_API_URL. Vite l'intègre dans le code au moment du build.
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+
+      # 5. Envoie dist/ sur le serveur.
+      #    Seuls les fichiers modifiés depuis le dernier envoi sont transférés
+      #    (l'action garde un fichier .ftp-deploy-sync-state.json sur le serveur).
+      #    Les fichiers qu'elle n'a pas envoyés elle-même (.well-known utilisé
+      #    par AutoSSL, cgi-bin...) ne sont jamais supprimés.
+      - name: Deploy to FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps   # FTP chiffré : le mot de passe ne circule pas en clair
+          port: 21
+          local-dir: ./dist/
+          server-dir: ./   # racine du compte FTP = dossier du dashboard

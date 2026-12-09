@@ -1,0 +1,51 @@
+# =====================================================================
+#  .htaccess du dashboard interne (espace-sdj.shamesautomation.com)
+# =====================================================================
+#  Ce fichier est lu par le serveur web de l'hébergeur (Apache / LiteSpeed)
+#  avant d'envoyer une page au navigateur.
+#
+#  Vite copie tout le contenu de public/ dans dist/ au moment du build :
+#  ce fichier arrive donc automatiquement sur le serveur avec le reste.
+#
+#  ⚠️ Dans un .htaccess, les commentaires commencent par # (jamais <!-- -->,
+#  sinon le serveur renvoie une erreur 500).
+# =====================================================================
+
+RewriteEngine On
+
+# ---------------------------------------------------------------------
+# 1. Forcer le HTTPS
+# ---------------------------------------------------------------------
+# Si quelqu'un tape http://espace-sdj..., on le redirige (301 = définitif)
+# vers la même adresse en https://, pour que la connexion (mot de passe,
+# token) soit toujours chiffrée.
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# ---------------------------------------------------------------------
+# 2. Routes React (BrowserRouter)
+# ---------------------------------------------------------------------
+# Le dashboard n'a qu'un seul vrai fichier HTML : index.html. Les pages
+# (/produits, /commandes, ...) sont gérées par React Router dans le navigateur.
+# Sans ces règles, actualiser /produits (F5) donnerait une erreur 404,
+# car il n'existe aucun fichier "produits" sur le serveur.
+RewriteBase /
+
+# index.html lui-même : on le sert tel quel, sans autre règle.
+RewriteRule ^index\.html$ - [L]
+
+# Si l'adresse demandée n'est NI un vrai fichier (-f : image, .js, .css...)
+# NI un vrai dossier (-d), on renvoie index.html et React affiche la bonne page.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
+
+# ---------------------------------------------------------------------
+# 3. Ne pas apparaître dans Google
+# ---------------------------------------------------------------------
+# Le dashboard est interne : on demande aux moteurs de recherche de ne pas
+# l'indexer (noindex) et de ne pas suivre ses liens (nofollow).
+# Complète le robots.txt (ici l'ordre est envoyé avec chaque réponse).
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
