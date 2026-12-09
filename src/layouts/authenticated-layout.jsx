@@ -1,14 +1,68 @@
 // Mise en page principale : les 2 sidebars à gauche et la page affichée à droite.
-import { Outlet } from 'react-router-dom'
+// Elle entoure toutes les pages internes (voir App.jsx) : c'est donc ici qu'on
+// vérifie que l'utilisateur est connecté avant d'afficher quoi que ce soit.
+import { useEffect } from 'react'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { getCookie } from '@/lib/cookies'
+import { useAuthStore } from '@/stores/auth-store'
 import { SearchProvider } from '@/context/search-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { SidebarGeneral } from '@/layouts/sidebar/sidebar-general'
 import './layouts.css'
 
+// Le token est-il encore valable ?
+// Un JWT a 3 parties séparées par des points : en-tête.contenu.signature.
+// Le contenu (2e partie) est du JSON encodé en base64url ; il contient "exp",
+// la date d'expiration en secondes. On la compare à l'heure actuelle.
+// (La vraie vérification, celle de la signature, reste faite par le backend
+// à chaque appel : ici on évite seulement d'afficher le dashboard pour rien.)
+function isTokenValid(token) {
+  if (!token) return false
+  try {
+    const payload = token.split('.')[1]
+    // base64url → base64 classique, puis décodage
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+    const { exp } = JSON.parse(json)
+    // pas de date d'expiration dans le token : on le considère valable
+    if (!exp) return true
+    return exp * 1000 > Date.now()
+  } catch {
+    // token abîmé ou illisible
+    return false
+  }
+}
+
 export function AuthenticatedLayout() {
+  const location = useLocation()
+  const { auth } = useAuthStore()
+
   // état ouvert / fermé de la sidebar, mémorisé dans un cookie
   const defaultOpen = getCookie('sidebar_state') !== 'false'
+
+  // ===== Protection des pages internes =====
+  // token enregistré par SignIn (localStorage) : présent et pas expiré ?
+  const isLoggedIn = isTokenValid(localStorage.getItem('token'))
+
+  // Pas connecté ou token expiré → on vide la session (token, utilisateur, cookie).
+  // Fait dans un useEffect : on ne modifie pas le store pendant l'affichage.
+  useEffect(() => {
+    if (!isLoggedIn) {
+      localStorage.removeItem('token')
+      auth.reset()
+    }
+  }, [isLoggedIn, auth])
+
+  if (!isLoggedIn) {
+    // ?redirect= garde la page demandée : après la connexion, SignIn y renvoie
+    const currentPath = location.pathname + location.search
+    return (
+      <Navigate
+        to={`/sign-in?redirect=${encodeURIComponent(currentPath)}`}
+        replace
+      />
+    )
+  }
+
   return (
     // SearchProvider : menu de recherche (Ctrl+K)
     // SidebarProvider : ouverture / fermeture de la sidebar (bouton du header, Ctrl+B)
