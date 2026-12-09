@@ -34,7 +34,6 @@ function isTokenValid(token) {
 
 export function AuthenticatedLayout() {
   const location = useLocation()
-  const { auth } = useAuthStore()
 
   // état ouvert / fermé de la sidebar, mémorisé dans un cookie
   const defaultOpen = getCookie('sidebar_state') !== 'false'
@@ -45,12 +44,15 @@ export function AuthenticatedLayout() {
 
   // Pas connecté ou token expiré → on vide la session (token, utilisateur, cookie).
   // Fait dans un useEffect : on ne modifie pas le store pendant l'affichage.
+  // ⚠️ On lit le store avec getState() au lieu de useAuthStore() : reset() crée un
+  // nouvel objet "auth" ; si "auth" était une dépendance de l'effet, l'effet se
+  // relancerait à chaque reset → boucle infinie (erreur React #185).
   useEffect(() => {
     if (!isLoggedIn) {
       localStorage.removeItem('token')
-      auth.reset()
+      useAuthStore.getState().auth.reset()
     }
-  }, [isLoggedIn, auth])
+  }, [isLoggedIn])
 
   if (!isLoggedIn) {
     // ?redirect= garde la page demandée : après la connexion, SignIn y renvoie
