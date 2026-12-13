@@ -61,7 +61,8 @@ export function ProduitSheet({ open, onOpenChange, produit, onSave }) {
   const [marques, setMarques] = useState([])
   const getBrands = async () => {
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_URL}/brand`)
+      // limit=200 : sans limite, l'API ne renvoie que les 12 premières marques
+      const response = await axios.get(`${import.meta.env.VITE_API_URL}/brand?limit=200`)
       setMarques(response.data.data)
     }
     catch {
