@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { Download, Eye, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Download, Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { SearchIcon, X } from 'lucide-react'
@@ -22,6 +22,7 @@ import { Main } from '@/layouts/main'
 import Pagination from '@mui/material/Pagination'
 
 import { ProduitSheet } from './components/ProduitSheet'
+import { ImportCatalogueDialog } from './components/ImportCatalogueDialog'
 
 import './Produits.css'
 import DeleteConfirmation from './components/DeleteConfirmation'
@@ -65,6 +66,8 @@ export function Produits() {
   // détail d'un produit : id du produit + dialog ouvert ou fermé
   const [detailProductId, setDetailProductId] = useState(null)
   const [detailOpen, setDetailOpen] = useState(false)
+  // fenêtre d'import de catalogue (CSV/Excel + dossiers d'images et de fiches)
+  const [importOpen, setImportOpen] = useState(false)
 
   // ==========================================
   // Pagination
@@ -282,6 +285,13 @@ export function Produits() {
               <Button variant="outline" onClick={handleExport}>
                 <Download />
                 Exporter
+              </Button>
+            )}
+
+            {canCreate && (
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <Upload />
+                Importer un catalogue
               </Button>
             )}
 
@@ -508,6 +518,13 @@ export function Produits() {
         open={detailOpen}
         onOpenChange={setDetailOpen}
         productId={detailProductId}
+      />
+
+      {/* Import de catalogue : la liste est rechargée après un import réussi */}
+      <ImportCatalogueDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => getProducts(1)}
       />
 
       {/* ==========================================
