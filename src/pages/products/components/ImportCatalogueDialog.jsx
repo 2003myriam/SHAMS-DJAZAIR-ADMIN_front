@@ -28,6 +28,12 @@ const NO_CATEGORY = 'none'
 const categoryLabel = (category) =>
   category.parentCategoryId?.name ? `${category.parentCategoryId.name} > ${category.name}` : category.name
 
+// Poids lisible : 1873000 → "1,8 Mo", 78000 → "76 Ko"
+const formatWeight = (bytes) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
+    : `${Math.round(bytes / 1024)} Ko`
+
 const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` })
 
 // Message d'erreur du backend, ou message par défaut
@@ -258,7 +264,12 @@ export function ImportCatalogueDialog({ open, onOpenChange, onImported }) {
               {datasheets.length > 0 && <small>{datasheets.length} fichier(s) sélectionné(s)</small>}
             </div>
 
-            {loading && <p className='import-progress'>Envoi des fichiers… {progress}%</p>}
+            {/* après l'envoi, le serveur analyse le fichier et convertit les images (quelques secondes) */}
+            {loading && (
+              <p className='import-progress'>
+                {progress < 100 ? `Envoi des fichiers… ${progress}%` : 'Analyse et conversion des images…'}
+              </p>
+            )}
           </div>
         )}
 
@@ -278,6 +289,11 @@ export function ImportCatalogueDialog({ open, onOpenChange, onImported }) {
                 <span className='import-status--error'>Erreurs : <b>{summary.errors}</b></span>
                 <span>Sans image : <b>{summary.withoutImage}</b></span>
                 <span>Sans fiche : <b>{summary.withoutDatasheet}</b></span>
+                {summary.imagesOptimizedWeight > 0 && (
+                  <span>
+                    Images (WebP 800 × 800) : <b>{formatWeight(summary.imagesOriginalWeight)} → {formatWeight(summary.imagesOptimizedWeight)}</b>
+                  </span>
+                )}
               </div>
             )}
 
@@ -307,7 +323,15 @@ export function ImportCatalogueDialog({ open, onOpenChange, onImported }) {
                         </span>
                       </td>
                       <td>{row.category || '—'}</td>
-                      <td>{row.image || '—'}</td>
+                      <td>
+                        {row.image || '—'}
+                        {/* poids avant → après conversion */}
+                        {row.imageOptimization && (
+                          <div className='import-weight'>
+                            {formatWeight(row.imageOptimization.originalSize)} → {formatWeight(row.imageOptimization.size)}
+                          </div>
+                        )}
+                      </td>
                       <td>{row.datasheet || '—'}</td>
                       <td className='import-details'>
                         {row.errors.map((message) => <div key={message} className='import-status--error'>{message}</div>)}

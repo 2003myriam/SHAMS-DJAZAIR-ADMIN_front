@@ -9,20 +9,37 @@ import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, } from '@/components/ui/select'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, } from '@/components/ui/sheet'
+import { toast } from 'sonner'
 
-const EMPTY_FORM = {
-  titre: '',
-  description: '',
-  reference: '',
-  image: '',
-  datasheet: '',
-  technicalSpecifications: {},
-  categoryId: '',
-  brandId: ''
-}
+// Le Select n'accepte pas une valeur vide : "none" = aucun fournisseur (null)
+const NO_SUPPLIER = 'none'
+
+// La liste des produits renvoie marque / catégorie / fournisseur en OBJETS (populate) :
+// on garde seulement leur _id pour les Select
+const toId = (value) => (value && typeof value === 'object' ? value._id : value) || ''
+
+// Remplir le formulaire avec le produit à modifier (ou vide pour la création)
+const toForm = (produit) => ({
+  titre: produit?.titre ?? '',
+  description: produit?.description ?? '',
+  reference: produit?.reference ?? '',
+  image: produit?.image ?? '',         // image actuelle (gardée si on n'en choisit pas une nouvelle)
+  datasheet: produit?.datasheet ?? '', // fiche actuelle
+  categoryId: toId(produit?.categoryId),
+  brandId: toId(produit?.brandId),
+  supplierId: toId(produit?.supplierId) || NO_SUPPLIER,
+})
+
+// { Tension: "230 V" } → [{ name: "Tension", value: "230 V" }] pour les lignes du formulaire
+const toSpecRows = (specs) =>
+  Object.entries(specs ?? {}).map(([name, value]) => ({ name, value: String(value ?? '') }))
+
+// Nom du fichier à partir de son chemin : "/uploads/image/REF-123.png" → "REF-123.png"
+const fileName = (path) => (path ? path.split('/').pop() : '')
+
 export function ProduitSheet({ open, onOpenChange, produit, onSave }) {
 
-  const [form, setForm] = useState(produit ?? EMPTY_FORM) // Si produit existe, prends produit. Sinon, prends EMPTY_FORM.
+  const [form, setForm] = useState(toForm(null))
   const [technicalSpecifications, setTechnicalSpecifications] = useState([])
 
   // Fichiers choisis (pour afficher leur nom)
@@ -81,33 +98,64 @@ export function ProduitSheet({ open, onOpenChange, produit, onSave }) {
     }
 
   }
-  // SOUMISSION DU FORMULAIRE 
+  /* ¨Partie des fournisseurs dans le formulaire  */
+  const [fournisseurs, setFournisseurs] = useState([])
+  const getSuppliers = async () => {
+    try {
+      const token = localStorage.getItem("token")
+      // limit=500 : sans limite, l'API ne renvoie que les 12 premiers fournisseurs
+      const response = await axios.get(`${import.meta.env.VITE_API_URL}/suppliers`, {
+        params: { limit: 500 },
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      setFournisseurs(response.data.data || [])
+    }
+    catch {
+
+    }
+  }
+
+  // SOUMISSION DU FORMULAIRE (création ou modification)
   const handleSubmit = async (e) => {
     e.preventDefault()
+
+    if (!form.brandId || !form.categoryId) {
+      toast.error("Choisissez une marque et une catégorie.")
+      return
+    }
 
     const specifications = {}
 
     technicalSpecifications.forEach((spec) => {
       if (spec.name.trim() !== '') {
-        specifications[spec.name] = spec.value
+        specifications[spec.name.trim()] = spec.value
       }
     })
 
     // FormData : obligatoire pour envoyer des fichiers (multipart/form-data)
+    // ⚠️ les champs texte AVANT les fichiers : le backend utilise la référence pour nommer les fichiers
     const formData = new FormData()
 
-    // Champs texte : on n'envoie que ceux qui ont une valeur
-    const textFields = ['titre', 'reference', 'description', 'categoryId', 'brandId']
-    textFields.forEach((field) => {
-      if (form[field]) {
-        formData.append(field, form[field])
-      }
-    })
+    // Textes envoyés même vides : en modification, cela permet d'effacer une description
+    formData.append('titre', form.titre ?? '')
+    formData.append('reference', form.reference ?? '')
+    formData.append('description', form.description ?? '')
+    formData.append('categoryId', form.categoryId)
+    formData.append('brandId', form.brandId)
+
+    // Fournisseur : "none" → "" (le backend le transforme en null = aucun fournisseur).
+    // En création, on ne l'envoie que s'il a été choisi.
+    if (form.supplierId !== NO_SUPPLIER) {
+      formData.append('supplierId', form.supplierId)
+    } else if (produit) {
+      formData.append('supplierId', '')
+    }
 
     // En multipart tout est du texte : on envoie l'objet en JSON (le backend fera JSON.parse)
     formData.append('technicalSpecifications', JSON.stringify(specifications))
 
-    // Fichiers : les noms "image" et "datasheet" doivent correspondre au middleware multer du backend
+    // Fichiers : les noms "image" et "datasheet" doivent correspondre au middleware multer du backend.
+    // En modification, sans nouveau fichier, le backend garde l'image / la fiche actuelle.
     if (imageFile) {
       formData.append('image', imageFile)
     }
@@ -119,31 +167,39 @@ export function ProduitSheet({ open, onOpenChange, produit, onSave }) {
       const token = localStorage.getItem("token")
 
       // Pas de Content-Type à la main : axios ajoute multipart/form-data + boundary tout seul
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_URL}/products`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      )
+      await axios({
+        method: produit ? 'put' : 'post',
+        url: produit
+          ? `${import.meta.env.VITE_API_URL}/products/${produit._id}`
+          : `${import.meta.env.VITE_API_URL}/products`,
+        data: formData,
+        headers: { Authorization: `Bearer ${token}` },
+      })
 
-      console.log("Produit créé :", response.data)
-
-      setForm(response.data.data)
+      toast.success(produit ? "Produit modifié avec succès" : "Produit créé avec succès")
+      onSave?.() // recharger la liste sans rafraîchir
+      onOpenChange(false) // fermer le panneau après enregistrement
     }
     catch (error) {
-      console.log("Erreur lors de la création du produit :", error)
-      console.log("Réponse du backend :", error.response?.data)
-      console.log("Status :", error.response?.status)
+      toast.error(error.response?.data?.message || "Impossible d'enregistrer le produit.")
     }
   }
-  // Exécuter getBrands au chargement du composant
+
+  // Listes des Select : chargées une seule fois
   useEffect(() => {
     getBrands();
     getCategories();
+    getSuppliers();
   }, []);
+
+  // À chaque ouverture : formulaire vide (création) ou rempli avec le produit (modification)
+  useEffect(() => {
+    if (!open) return
+    setForm(toForm(produit))
+    setTechnicalSpecifications(toSpecRows(produit?.technicalSpecifications))
+    setImageFile(null)     // on oublie les fichiers choisis avant
+    setDatasheetFile(null)
+  }, [open, produit]);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -275,6 +331,32 @@ export function ProduitSheet({ open, onOpenChange, produit, onSave }) {
                 </Select>
               </div>
             </div>
+
+            {/* ========  Fournisseur (facultatif)  =========== */}
+            <div className="produit-sheet__field">
+              <Label>Fournisseur</Label>
+              <Select value={form.supplierId}
+                onValueChange={(supplierId) =>
+                  setForm({
+                    ...form,
+                    supplierId: supplierId
+                  })
+                }>
+                <SelectTrigger className="produit-sheet__select">
+                  <SelectValue placeholder="Choisir un fournisseur" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value={NO_SUPPLIER}>Aucun fournisseur</SelectItem>
+                    {fournisseurs.map((s) => (
+                      <SelectItem key={s._id} value={s._id}>
+                        {s.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
           </section>
 
           <Separator />
@@ -289,7 +371,8 @@ export function ProduitSheet({ open, onOpenChange, produit, onSave }) {
                 <ImagePlus className="produit-sheet__upload-icon" />
                 <span className="produit-sheet__upload-label">Image</span>
                 <span className="produit-sheet__upload-hint">
-                  {imageFile ? imageFile.name : 'PNG, JPG…'}
+                  {/* nouveau fichier choisi > fichier actuel du produit > formats acceptés */}
+                  {imageFile ? imageFile.name : form.image ? `Actuelle : ${fileName(form.image)}` : 'PNG, JPG…'}
                 </span>
                 <input
                   type="file"
@@ -304,7 +387,7 @@ export function ProduitSheet({ open, onOpenChange, produit, onSave }) {
                 <FileText className="produit-sheet__upload-icon" />
                 <span className="produit-sheet__upload-label">Fiche technique</span>
                 <span className="produit-sheet__upload-hint">
-                  {datasheetFile ? datasheetFile.name : 'PDF'}
+                  {datasheetFile ? datasheetFile.name : form.datasheet ? `Actuelle : ${fileName(form.datasheet)}` : 'PDF'}
                 </span>
                 <input
                   type="file"

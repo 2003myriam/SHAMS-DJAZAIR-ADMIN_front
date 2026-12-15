@@ -152,21 +152,11 @@ export function Produits() {
   // Enregistrer (appelé par le panneau quand on clique sur "Enregistrer")
   // ==========================================
 
-  const handleSave = (data) => {
+  // Le panneau a déjà enregistré dans la base (POST ou PUT) et affiché le message :
+  // on recharge seulement la page en cours pour voir les changements
+  const handleSave = () => {
 
-    if (currentProduct) {
-      setProduits(
-        produits.map((p) =>
-          p._id === currentProduct._id ? { ...p, titre: data.title } : p
-        )
-      )
-      toast.success('Produit modifié.')
-    } else {
-      setProduits([...produits, { _id: Date.now(), titre: data.title }])
-      toast.success('Produit ajouté.')
-    }
-
-    setSheetOpen(false)
+    getProducts(pagination.currentPage)
 
   }
 
@@ -534,13 +524,7 @@ export function Produits() {
       <ProduitSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        produits={
-          currentProduct && {
-            ...currentProduct,
-            id: currentProduct._id,
-            title: currentProduct.titre,
-          }
-        }
+        produit={currentProduct} // null = création, sinon le produit à modifier
         onSave={handleSave}
       />
 
