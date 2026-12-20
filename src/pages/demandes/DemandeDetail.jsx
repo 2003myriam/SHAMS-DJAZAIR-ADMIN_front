@@ -273,7 +273,7 @@ function DemandeDetail() {
               {client ? (
                 <div className="grid gap-2 text-sm">
                   <div className="flex items-center gap-2 font-medium">
-                    {client.fullName}
+                    <Link to={`/clients-commerciaux/${client._id}`} className="hover:underline">{client.fullName}</Link>
                     <Badge variant={client.status === 'client' ? 'secondary' : 'outline'}>
                       {client.status === 'client' ? 'Client' : 'Prospect'}
                     </Badge>

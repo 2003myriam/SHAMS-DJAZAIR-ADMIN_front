@@ -2,6 +2,7 @@
 // La même page sert pour les deux : status = "client" ou "prospect".
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -36,6 +37,8 @@ const PAGE_TEXT = {
 }
 
 function ClientsCommerciaux({ status }) {
+    // un clic sur une ligne ouvre la fiche du client
+    const navigate = useNavigate()
 
     // ==========================================
     // Permissions (selon le rôle de l'utilisateur connecté)
@@ -165,7 +168,7 @@ function ClientsCommerciaux({ status }) {
                             )}
                             {/* Clients affichage */}
                             {clients.map((c) => (
-                                <TableRow key={c._id}>
+                                <TableRow key={c._id} className="cursor-pointer" onClick={() => navigate(`/clients-commerciaux/${c._id}`)}>
                                     {/* nom et prénom */}
                                     <TableCell>
                                         <div className="client__name">

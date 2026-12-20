@@ -2,7 +2,7 @@
 // 1. on cherche si le client existe déjà (sinon on le crée)
 // 2. on remplit la demande (produits du catalogue et/ou description, canal, responsable, prochaine action)
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { Building2, CheckCircle2, Mail, Phone, Plus, SearchIcon, UserPlus, X } from 'lucide-react'
@@ -45,6 +45,17 @@ function NouvelleDemande() {
   const [client, setClient] = useState(null)
   const [clientSheetOpen, setClientSheetOpen] = useState(false)
   const debouncedClientQuery = useDebounced(clientQuery)
+
+  // ouverte depuis la fiche d'un client (?client=<id>) : le client est déjà choisi
+  const [searchParams] = useSearchParams()
+  const presetClientId = searchParams.get('client')
+  useEffect(() => {
+    if (!presetClientId) return
+    axios
+      .get(`${API}/commercial-clients/${presetClientId}`, { headers: authHeaders() })
+      .then((res) => setClient(res.data.data))
+      .catch(() => toast.error('Client introuvable.'))
+  }, [presetClientId])
 
   useEffect(() => {
     const q = debouncedClientQuery.trim()

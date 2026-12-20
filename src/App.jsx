@@ -26,6 +26,7 @@ import AjouterEmploye from './pages/employes/AjouterEmploye'
 import Employes from './pages/employes/Employes'
 import Settings from './pages/settings/Settings'
 import ClientsCommerciaux from './pages/clients-commerciaux/ClientsCommerciaux'
+import ClientFiche from './pages/clients-commerciaux/ClientFiche'
 import Contacts from './pages/contacts/Contacts'
 import NouvelleDemande from './pages/demandes/NouvelleDemande'
 import Demandes from './pages/demandes/Demandes'
@@ -64,6 +65,8 @@ export default function App() {
             {/* même page, le status change (key pour repartir de zéro en changeant de page) */}
             <Route path='/clients-commerciaux' element={<ClientsCommerciaux key='client' status='client' />} />
             <Route path='/prospects' element={<ClientsCommerciaux key='prospect' status='prospect' />} />
+            {/* fiche d'un client ou d'un prospect, avec ses demandes */}
+            <Route path='/clients-commerciaux/:id' element={<ClientFiche />} />
 
             {/* pipeline commercial */}
             <Route path='/demandes' element={<Demandes />} />
