@@ -179,6 +179,19 @@ function Demandes() {
 
   const listRows = stageFilter === ALL ? active : active.filter((d) => d.stage === stageFilter)
 
+  // le pipeline est le suivi commercial : un ingénieur (lecture seule) travaille depuis ses interventions
+  if (!canUpdate) {
+    return (
+      <>
+        <Header />
+        <Main>
+          <p className="produits__empty">Le pipeline sert au suivi commercial des demandes. Vos missions sont dans les interventions.</p>
+          <Button asChild variant="outline"><Link to="/interventions">Voir mes interventions</Link></Button>
+        </Main>
+      </>
+    )
+  }
+
   return (
     <>
       <Header />

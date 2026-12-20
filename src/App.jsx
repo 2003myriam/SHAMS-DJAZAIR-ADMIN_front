@@ -32,6 +32,7 @@ import NouvelleDemande from './pages/demandes/NouvelleDemande'
 import Demandes from './pages/demandes/Demandes'
 import DemandeDetail from './pages/demandes/DemandeDetail'
 import InterventionsList from './pages/interventions/InterventionsList'
+import InterventionsCalendar from './pages/interventions/InterventionsCalendar'
 import NouvelleIntervention from './pages/interventions/NouvelleIntervention'
 import InterventionDetail from './pages/interventions/InterventionDetail'
 
@@ -85,6 +86,7 @@ export default function App() {
             <Route path='/demandes/nouvelle' element={<NouvelleDemande />} />
             <Route path='/demandes/:id' element={<DemandeDetail />} />
             <Route path='/interventions' element={<InterventionsList />} />
+            <Route path='/interventions/calendrier' element={<InterventionsCalendar />} />
             <Route path='/interventions/nouvelle' element={<NouvelleIntervention />} />
             <Route path='/interventions/:id' element={<InterventionDetail />} />
 

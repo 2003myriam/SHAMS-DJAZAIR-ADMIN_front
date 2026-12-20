@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
-import { CalendarClock, MapPin, Plus, Users } from 'lucide-react'
+import { CalendarClock, CalendarDays, MapPin, Plus, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
@@ -80,11 +80,16 @@ function InterventionsList() {
             <h1 className="produits__title">Interventions à venir</h1>
             <p className="produits__subtitle">Aujourd'hui et les {DAYS_AHEAD} prochains jours.</p>
           </div>
-          {canCreate && (
-            <Button asChild>
-              <Link to="/interventions/nouvelle"><Plus /> Planifier une intervention</Link>
+          <div className="produits__toolbar">
+            <Button asChild variant="outline">
+              <Link to="/interventions/calendrier"><CalendarDays /> Calendrier</Link>
             </Button>
-          )}
+            {canCreate && (
+              <Button asChild>
+                <Link to="/interventions/nouvelle"><Plus /> Planifier une intervention</Link>
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="intervention-scope">

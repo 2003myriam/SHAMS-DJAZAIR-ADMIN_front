@@ -53,7 +53,11 @@ function NouvelleIntervention() {
   const [demande, setDemande] = useState(null)
   const [company, setCompany] = useState(null)
   const [companyContacts, setCompanyContacts] = useState([])
-  const [form, setForm] = useState(EMPTY_FORM)
+  // ?date=AAAA-MM-JJ : ouvert depuis un jour du calendrier
+  const [form, setForm] = useState(() => {
+    const date = searchParams.get('date')
+    return /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? { ...EMPTY_FORM, day: date } : EMPTY_FORM
+  })
   const set = (changes) => setForm((f) => ({ ...f, ...changes }))
 
   // nouveau client : le lieu prend son adresse (sauf si on l'a déjà modifié à la main)
