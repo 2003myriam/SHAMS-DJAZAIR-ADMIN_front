@@ -188,6 +188,22 @@
   @apply mt-1 px-2 text-xs text-muted-foreground;
 }
 
+/* demandes du site sans responsable : même style discret que "À faire aujourd'hui" */
+.pipeline-inbox__row {
+  @apply flex items-center gap-2;
+}
+.pipeline-inbox__row .pipeline-today__item {
+  @apply min-w-0 flex-1;
+}
+
+/* petite mention "client à rattacher" sur les cartes et dans le détail */
+.demande-unlinked {
+  @apply inline-flex w-fit items-center rounded-full border border-dashed px-2 py-0.5 text-[11px] font-medium text-muted-foreground;
+}
+.demande-link__hint {
+  @apply text-xs text-muted-foreground;
+}
+
 /* ================= COLONNES ================= */
 .pipeline-board {
   @apply grid gap-4 md:grid-cols-2 xl:grid-cols-4;

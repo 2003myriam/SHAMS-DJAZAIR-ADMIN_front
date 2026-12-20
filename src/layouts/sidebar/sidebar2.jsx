@@ -57,7 +57,7 @@ export function Sidebar2({ selected, commandesCount, devisCount, auditsCount }) 
               <span className="notification-badge">{commandesCount}</span>
             )}
 
-            {item.key === 'quote' && devisCount > 0 && (
+            {item.key === 'Pipeline' && devisCount > 0 && (
               <span className="notification-badge">{devisCount}</span>
             )}
 

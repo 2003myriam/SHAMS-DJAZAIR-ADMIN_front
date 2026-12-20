@@ -3,11 +3,12 @@
 // - les demandes terminées (Livré / Clôturé, Perdu) sont dans l'onglet Archives
 // - 4 colonnes (grandes phases) au lieu de 10 étapes
 // - "À faire aujourd'hui" : seulement les prochaines actions prévues pour aujourd'hui (ou passées)
+// - "Demandes du site à prendre en charge" : demandes du formulaire du site sans responsable (bouton "Je m'en occupe")
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { ArrowRightLeft, CalendarClock, Columns3, List, Archive, Plus, SearchIcon, X } from 'lucide-react'
+import { ArrowRightLeft, CalendarClock, Columns3, Globe, List, Archive, Plus, SearchIcon, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -46,7 +47,9 @@ function Demandes() {
   // ==========================================
   const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) || 'colonnes')
   const [scope, setScope] = useState('me')
-  const [search, setSearch] = useState('')
+  // ?search=... : arrivée depuis une notification ou un ancien lien /devis
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(() => searchParams.get('search') || '')
   const [stageFilter, setStageFilter] = useState(ALL)
   const debouncedSearch = useDebounced(search)
 
@@ -105,6 +108,36 @@ function Demandes() {
     }
   }
 
+  // ==========================================
+  // Demandes du site sans responsable (tout le monde les voit, pour que personne ne les oublie)
+  // ==========================================
+  const [inbox, setInbox] = useState([])
+
+  const getInbox = async () => {
+    try {
+      const res = await axios.get(`${API}/demandes`, {
+        params: { view: 'active', assignedTo: 'unassigned', channel: 'site_web', limit: 50 },
+        headers: authHeaders(),
+      })
+      // les plus anciennes d'abord : ce sont celles qui attendent depuis le plus longtemps
+      setInbox((res.data.data || []).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)))
+    } catch {
+      setInbox([])
+    }
+  }
+
+  // "Je m'en occupe" : la demande passe dans "Mes demandes"
+  const takeCharge = async (demande) => {
+    try {
+      await axios.put(`${API}/demandes/${demande._id}`, { assignedTo: 'me' }, { headers: authHeaders() })
+      toast.success(`${demande.number} est maintenant dans vos demandes`)
+      getInbox()
+      getActive()
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Impossible de prendre la demande.')
+    }
+  }
+
   // chargement depuis le serveur (les setState ont lieu après la réponse, pas pendant l'effet)
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
@@ -112,6 +145,10 @@ function Demandes() {
     else getActive()
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [view, scope, debouncedSearch]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    getInbox() // eslint-disable-line react-hooks/set-state-in-effect -- setState après la réponse du serveur
+  }, [])
 
   // ==========================================
   // À faire aujourd'hui (mes demandes uniquement)
@@ -218,6 +255,38 @@ function Demandes() {
               ))}
             </ul>
             {today.length > 5 && <p className="pipeline-today__more">et {today.length - 5} autre(s) dans la liste</p>}
+          </section>
+        )}
+
+        {/* Demandes du site à prendre en charge : discret, seulement s'il y en a */}
+        {view !== 'archives' && inbox.length > 0 && (
+          <section className="pipeline-today">
+            <h2 className="pipeline-today__title">
+              <Globe />
+              Demandes du site à prendre en charge
+            </h2>
+            <ul className="pipeline-today__list">
+              {inbox.slice(0, 5).map((d) => (
+                <li key={d._id} className="pipeline-inbox__row">
+                  <Link to={`/demandes/${d._id}`} className="pipeline-today__item">
+                    <span className="pipeline-today__action">
+                      {clientName(d)}
+                      {companyName(d) && <span className="font-normal text-muted-foreground"> — {companyName(d)}</span>}
+                    </span>
+                    <span className="pipeline-today__meta">
+                      {d.number} · reçue {timeAgo(d.createdAt)}
+                      {!d.clientId && ' · client à rattacher'}
+                    </span>
+                  </Link>
+                  {canUpdate && (
+                    <Button variant="outline" size="sm" onClick={() => takeCharge(d)}>
+                      Je m'en occupe
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {inbox.length > 5 && <p className="pipeline-today__more">et {inbox.length - 5} autre(s)</p>}
           </section>
         )}
 
@@ -448,6 +517,7 @@ function BoardColumn({ phase, demandes, showOwner, canUpdate, onOpen, onMove, on
             </div>
             <div className="pipeline-card__client">{clientName(d)}</div>
             {companyName(d) && <div className="pipeline-card__company">{companyName(d)}</div>}
+            {!d.clientId && <span className="demande-unlinked">client à rattacher</span>}
             {phase.stages.length > 1 && <div className="pipeline-card__stage">{STAGE_LABELS[d.stage]}</div>}
             {d.nextAction?.label && (
               <div className="pipeline-card__next">

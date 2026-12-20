@@ -28,7 +28,7 @@ export const MENU_ITEMS2 = [
   {key: 'Pipeline', label: 'Pipeline des demandes',parent: 'Orders',path: '/demandes',},
   {key: 'NewDemande', label: 'Nouvelle demande',parent: 'Orders',path: '/demandes/nouvelle',},
   {key: 'Orders', label: 'Toutes les commandes',parent: 'Orders',path: '/commande',},
-  {key: 'quote', label: 'Demande de devis',parent: 'Orders',path: '/devis',},
+  // les demandes de devis du site arrivent dans le pipeline (l'ancienne page /devis redirige vers /demandes)
   {key: 'audit', label: "Demande d'audit",parent: 'Orders',path: '/audits',},
   // PARENT clients (inscrits sur le site + clients commerciaux + prospects)
   {key: 'Clients', label: 'Clients du site',parent: 'Customers',path: '/clients',},

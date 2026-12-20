@@ -38,7 +38,8 @@ export function SidebarGeneral() {
   }, [unreadVersion])
   // Compteur des notif 
   const commandesCount = notifications.filter(notife => notife.type === "commande" && notife.isRead === false).length
-  const devisCount = notifications.filter(notife => notife.type === "devis" && notife.isRead === false).length
+  // demandes du site (nouvelles : "demande", anciennes : "devis") -> pastille sur "Pipeline des demandes"
+  const devisCount = notifications.filter(notife => (notife.type === "demande" || notife.type === "devis") && notife.isRead === false).length
   const auditsCount = notifications.filter(notife => notife.type === "audit" && notife.isRead === false).length
   const totalCommandes = commandesCount + devisCount + auditsCount
   return (

@@ -50,10 +50,17 @@ const NOTIF_TYPES = {
         icon: ShoppingCart,
         link: (id, related) => listLink("/commande", id, related?.orderNumber),
     },
+    // demande de devis envoyée depuis le site : ouvre la demande dans le pipeline
+    demande: {
+        label: "Demande",
+        icon: FileText,
+        link: (id) => `/demandes/${id}`,
+    },
+    // ancienne demande de devis (pas encore reprise) : recherche de l'email dans le pipeline
     devis: {
         label: "Devis",
         icon: FileText,
-        link: (id, related) => listLink("/devis", id, related?.email),
+        link: (id, related) => (related?.email ? `/demandes?search=${encodeURIComponent(related.email)}` : "/demandes"),
     },
     audit: {
         label: "Audit",

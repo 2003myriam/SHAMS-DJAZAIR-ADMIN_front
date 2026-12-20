@@ -21,6 +21,7 @@ import { API, authHeaders, CHANNELS, LOST_REASONS, productsPayload, STAGES, STAG
 import { StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import { ProductsEditor } from './components/ProductsEditor'
+import { LinkClientCard } from './components/LinkClientCard'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import './Demandes.css'
@@ -268,9 +269,9 @@ function DemandeDetail() {
 
           {/* ===== Colonne latérale ===== */}
           <aside className="demande-detail__side">
+            {client ? (
             <section className="demande-card">
               <h2 className="demande-card__title">Client</h2>
-              {client ? (
                 <div className="grid gap-2 text-sm">
                   <div className="flex items-center gap-2 font-medium">
                     <Link to={`/clients-commerciaux/${client._id}`} className="hover:underline">{client.fullName}</Link>
@@ -284,16 +285,14 @@ function DemandeDetail() {
                   {client.phone && <a className="demande-contact" href={`tel:${client.phone}`}><Phone />{client.phone}</a>}
                   {client.email && <a className="demande-contact" href={`mailto:${client.email}`}><Mail />{client.email}</a>}
                 </div>
-              ) : (
-                <div className="grid gap-2 text-sm">
-                  <Badge variant="outline">Client à rattacher</Badge>
-                  {demande.contact?.name && <div className="font-medium">{demande.contact.name}</div>}
-                  {demande.contact?.company && <div className="demande-contact"><Building2 />{demande.contact.company}</div>}
-                  {demande.contact?.phone && <div className="demande-contact"><Phone />{demande.contact.phone}</div>}
-                  {demande.contact?.email && <div className="demande-contact"><Mail />{demande.contact.email}</div>}
-                </div>
-              )}
             </section>
+            ) : (
+              <LinkClientCard
+                demande={demande}
+                canUpdate={canUpdate}
+                onLink={(clientId) => save({ clientId }, 'Demande rattachée au client')}
+              />
+            )}
 
             <section className="demande-card">
               <h2 className="demande-card__title">Prochaine action</h2>
@@ -333,7 +332,14 @@ function DemandeDetail() {
               <h2 className="demande-card__title">Suivi</h2>
               <div className="grid gap-3 text-sm">
                 <div className="grid gap-1.5">
-                  <Label>Responsable</Label>
+                  <div className="flex items-center justify-between">
+                    <Label>Responsable</Label>
+                    {canUpdate && !demande.assignedTo && (
+                      <Button variant="ghost" size="sm" onClick={() => save({ assignedTo: 'me' }, 'La demande est dans vos demandes')}>
+                        Je m'en occupe
+                      </Button>
+                    )}
+                  </div>
                   <Select
                     value={demande.assignedTo?._id || NOBODY}
                     disabled={!canUpdate}
