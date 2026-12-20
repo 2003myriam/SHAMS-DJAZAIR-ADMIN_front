@@ -25,6 +25,7 @@ export const MENU_ITEMS2 = [
   {key: 'Brands', label: 'Toutes les marques',parent: 'Products',path: '/marques',},
   {key: 'Categories', label: 'Toutes les catégories',parent: 'Products',path: '/categorie',},
   // PARENT commande
+  {key: 'NewDemande', label: 'Nouvelle demande',parent: 'Orders',path: '/demandes/nouvelle',},
   {key: 'Orders', label: 'Toutes les commandes',parent: 'Orders',path: '/commande',},
   {key: 'quote', label: 'Demande de devis',parent: 'Orders',path: '/devis',},
   {key: 'audit', label: "Demande d'audit",parent: 'Orders',path: '/audits',},

@@ -29,7 +29,9 @@ const EMPTY_FORM = {
 }
 
 // status : "client" ou "prospect" -> pré-sélectionné selon la page ouverte
-export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
+// initialValues : champs pré-remplis (ex : le téléphone tapé dans la recherche de "Nouvelle demande")
+// onSave(client) : reçoit le client créé
+export function CommercialClientSheet({ open, onOpenChange, status, onSave, initialValues }) {
 
   const [form, setForm] = useState(EMPTY_FORM)
   // entreprises (pour choisir l'entreprise du client)
@@ -56,9 +58,9 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
   // à chaque ouverture : formulaire vide + liste des entreprises à jour
   useEffect(() => {
     if (!open) return
-    setForm({ ...EMPTY_FORM, status })
+    setForm({ ...EMPTY_FORM, status, ...initialValues })
     getCompanies()
-  }, [open, status])
+  }, [open, status, initialValues])
 
   // SOUMISSION DU FORMULAIRE
   const handleSubmit = async (e) => {
@@ -76,15 +78,15 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
     try {
       const token = localStorage.getItem("token")
 
-      await axios.post(`${import.meta.env.VITE_API_URL}/commercial-clients`, form, {
+      const response = await axios.post(`${import.meta.env.VITE_API_URL}/commercial-clients`, form, {
         headers: {
           Authorization: `Bearer ${token}`
         }
       })
 
       toast.success(form.status === 'prospect' ? "Prospect ajouté avec succès" : "Client commercial ajouté avec succès")
-      // recharger la liste dans la page parent
-      onSave?.()
+      // recharger la liste dans la page parent (ou sélectionner le client créé)
+      onSave?.(response.data.data)
       onOpenChange(false)
 
     } catch (error) {

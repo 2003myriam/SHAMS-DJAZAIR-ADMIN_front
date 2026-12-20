@@ -1,0 +1,119 @@
+/*
+ * Styles du pipeline commercial (nouvelle demande, liste, colonnes, détail).
+ * Volontairement sobre : peu de couleurs, pas d'alertes rouges.
+ */
+@reference '../../styles/index.css';
+
+/* ================= NOUVELLE DEMANDE ================= */
+.demande-form {
+  @apply mx-auto grid max-w-3xl gap-6;
+}
+
+.demande-card {
+  @apply grid gap-4 rounded-lg border bg-card p-5 shadow-xs;
+}
+
+.demande-card--disabled {
+  @apply opacity-60;
+}
+
+.demande-card__title {
+  @apply flex items-center gap-3 text-base font-semibold;
+}
+
+.demande-card__step {
+  @apply flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground;
+}
+
+.demande-search {
+  @apply w-full sm:w-full lg:w-full;
+}
+
+.demande-results {
+  @apply grid gap-1 rounded-md border p-1;
+}
+
+.demande-results__hint {
+  @apply px-2 py-1.5 text-sm text-muted-foreground;
+}
+
+.demande-client {
+  @apply flex items-center justify-between gap-3 rounded-md px-3 py-2 text-start;
+}
+
+.demande-client--option {
+  @apply w-full cursor-pointer transition-colors hover:bg-accent;
+}
+
+.demande-client--selected {
+  @apply border bg-muted/40;
+}
+
+.demande-client__body {
+  @apply flex min-w-0 items-center gap-3;
+}
+
+.demande-client__name {
+  @apply flex items-center gap-2 font-medium;
+}
+
+.demande-client__meta {
+  @apply mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground;
+}
+
+.demande-client__meta span {
+  @apply inline-flex items-center gap-1;
+}
+
+.demande-client__meta svg {
+  @apply size-3.5;
+}
+
+.demande-newclient {
+  @apply flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground;
+}
+
+.demande-fields {
+  @apply grid gap-5;
+}
+
+.demande-product-option {
+  @apply flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm transition-colors hover:bg-accent;
+}
+
+.demande-products {
+  @apply grid gap-2;
+}
+
+.demande-products__row {
+  @apply grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_5rem_auto] items-center gap-2 rounded-md border px-3 py-1.5 text-sm;
+}
+
+.demande-products__qty {
+  @apply h-8;
+}
+
+.demande-form__footer {
+  @apply flex justify-end border-t pt-4;
+}
+
+/* confirmation après création */
+.demande-done {
+  @apply mx-auto mt-12 flex max-w-md flex-col items-center gap-3 text-center;
+}
+
+.demande-done__icon {
+  @apply size-12 text-emerald-600;
+}
+
+.demande-done__title {
+  @apply text-xl font-semibold;
+}
+
+.demande-done__text {
+  @apply text-sm text-muted-foreground;
+}
+
+.demande-done__actions {
+  @apply mt-3 flex gap-2;
+}
