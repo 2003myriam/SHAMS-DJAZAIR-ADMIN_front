@@ -15,6 +15,11 @@ import '../devis/Devis.css'
 import '../clients/Clients.css'
 import { CommercialClientSheet } from './components/CommercialClientSheet'
 import { usePermission } from '@/hooks/usePermission'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { CLIENT_SOURCES } from './sources'
+
+// valeur du Select pour « toutes les provenances » (un SelectItem ne peut pas avoir value="")
+const ALL_SOURCES = 'all'
 
 // Titre et paragraphe de la page selon le status
 const PAGE_TEXT = {
@@ -42,6 +47,11 @@ function ClientsCommerciaux({ status }) {
     const [clients, setClients] = useState([])
 
     // ==========================================
+    // Filtrage par provenance
+    // ==========================================
+    const [source, setSource] = useState(ALL_SOURCES)
+
+    // ==========================================
     // Ajout : panneau latéral ouvert ou fermé
     // ==========================================
     const [sheetOpen, setSheetOpen] = useState(false)
@@ -63,8 +73,14 @@ function ClientsCommerciaux({ status }) {
         try {
             const token = localStorage.getItem("token");
             const response = await axios.get(
-                `${import.meta.env.VITE_API_URL}/commercial-clients?status=${status}&page=${page}&limit=${pagination.clientsPerPage}`,
+                `${import.meta.env.VITE_API_URL}/commercial-clients`,
                 {
+                    params: {
+                        status,
+                        page,
+                        limit: pagination.clientsPerPage,
+                        ...(source !== ALL_SOURCES && { source }),
+                    },
                     headers: {
                         Authorization: `Bearer ${token}`,
                     }
@@ -78,11 +94,11 @@ function ClientsCommerciaux({ status }) {
     }
 
     // ==========================================
-    // Chargement initial + quand on passe de clients à prospects
+    // Chargement initial + quand on passe de clients à prospects ou qu'on change de provenance
     // ==========================================
     useEffect(() => {
         getClients(1)
-    }, [status])
+    }, [status, source])
 
     const text = PAGE_TEXT[status]
 
@@ -106,6 +122,24 @@ function ClientsCommerciaux({ status }) {
                     </div>
                 </div>
 
+                {/* Filtre par provenance */}
+                <div className="devis__toolbar">
+                    <div />
+                    <Select value={source} onValueChange={setSource}>
+                        <SelectTrigger className="devis__status-filter">
+                            <SelectValue placeholder="Filtrer par provenance" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value={ALL_SOURCES}>Toutes les provenances</SelectItem>
+                                {Object.entries(CLIENT_SOURCES).map(([value, label]) => (
+                                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                </div>
+
                 {/* Tableau */}
                 <div className="produits__table">
                     <Table>
@@ -118,6 +152,7 @@ function ClientsCommerciaux({ status }) {
                                 <TableHead>Email</TableHead>
                                 <TableHead>Numéro de téléphone</TableHead>
                                 <TableHead>Adresse</TableHead>
+                                <TableHead>Provenance</TableHead>
                                 <TableHead className="devis__center">Statut</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -125,7 +160,7 @@ function ClientsCommerciaux({ status }) {
                             {/* Aucun client */}
                             {clients.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={8} className="produits__empty">{text.empty}</TableCell>
+                                    <TableCell colSpan={9} className="produits__empty">{text.empty}</TableCell>
                                 </TableRow>
                             )}
                             {/* Clients affichage */}
@@ -158,6 +193,13 @@ function ClientsCommerciaux({ status }) {
                                     <TableCell>{c.phone || '-'}</TableCell>
                                     {/* adresse */}
                                     <TableCell>{c.address || '-'}</TableCell>
+                                    {/* provenance (+ précision en dessous) */}
+                                    <TableCell>
+                                        <Badge variant="outline">{CLIENT_SOURCES[c.source] || 'Non renseignée'}</Badge>
+                                        {c.sourceDetail && (
+                                            <div className="text-xs text-muted-foreground mt-1">{c.sourceDetail}</div>
+                                        )}
+                                    </TableCell>
                                     {/* statut actif / inactif */}
                                     <TableCell className="devis__center">
                                         <Badge className={c.isActive ? 'client__status--active' : 'client__status--inactive'}>

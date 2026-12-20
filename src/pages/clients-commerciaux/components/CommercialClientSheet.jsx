@@ -13,6 +13,7 @@ import '../../marques/Marque.css'
 import './CommercialClientSheet.css'
 import { CompanySheet } from '../../entreprises/components/CompanySheet'
 import { Plus } from 'lucide-react'
+import { CLIENT_SOURCES, SOURCE_DETAIL_PLACEHOLDER } from '../sources'
 
 const EMPTY_FORM = {
   fullName: '',
@@ -22,6 +23,8 @@ const EMPTY_FORM = {
   companyId: '',
   address: '',
   status: 'client',
+  source: '',
+  sourceDetail: '',
   isActive: true,
 }
 
@@ -63,6 +66,10 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
 
     if (!form.companyId) {
       toast.error("Veuillez choisir une entreprise.")
+      return
+    }
+    if (!form.source) {
+      toast.error("Veuillez indiquer la provenance du client.")
       return
     }
 
@@ -219,6 +226,45 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
                 required
+              />
+            </div>
+          </section>
+
+          <Separator />
+
+          {/* ================= Provenance ================= */}
+          <section className="produit-sheet__section">
+            <h3 className="produit-sheet__section-title">Provenance</h3>
+
+            {/* ======== comment nous a-t-il connus =========== */}
+            <div className="produit-sheet__field">
+              <Label>Comment nous a-t-il connus ?</Label>
+              <Select
+                value={form.source}
+                onValueChange={(source) => setForm({ ...form, source })}
+              >
+                <SelectTrigger className="produit-sheet__select">
+                  <SelectValue placeholder="Choisir une provenance" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {Object.entries(CLIENT_SOURCES).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* ======== précision =========== */}
+            <div className="produit-sheet__field">
+              <Label htmlFor="sourceDetail">Précision</Label>
+              <Input
+                id="sourceDetail"
+                placeholder={SOURCE_DETAIL_PLACEHOLDER[form.source] || 'Facultatif'}
+                value={form.sourceDetail}
+                onChange={(e) => setForm({ ...form, sourceDetail: e.target.value })}
+                required={form.source === 'autre'}
               />
             </div>
           </section>
