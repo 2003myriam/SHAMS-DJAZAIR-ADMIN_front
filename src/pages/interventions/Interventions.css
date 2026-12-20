@@ -271,3 +271,25 @@
 .cal-legend__dashed {
   @apply inline-block h-3 w-5 rounded border border-dashed border-muted-foreground;
 }
+/* ===== Suivi : boutons de l'ingénieur ===== */
+.intervention-actions {
+  @apply flex flex-wrap items-center gap-2;
+}
+.intervention-upload {
+  @apply flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+}
+.intervention-upload svg {
+  @apply size-4;
+}
+.intervention-files {
+  @apply mt-2 grid gap-1;
+}
+.intervention-files li {
+  @apply flex min-w-0 items-center gap-2 rounded-md border px-2 py-1.5 text-sm;
+}
+.intervention-files__remove {
+  @apply ml-auto shrink-0 text-muted-foreground hover:text-foreground;
+}
+.intervention-files__remove svg {
+  @apply size-4;
+}

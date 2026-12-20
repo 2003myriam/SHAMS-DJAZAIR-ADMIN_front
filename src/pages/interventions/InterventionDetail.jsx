@@ -1,5 +1,6 @@
 // Détail d'une intervention : client, catégorie, créneau, ingénieurs, lieu, contexte, rapport et historique.
-// (Les boutons de l'ingénieur — en cours, reportée, annulée, accomplie — et ceux de l'admin arrivent ensuite.)
+// Boutons de suivi (démarrer, accomplie + rapport, reporter, annuler) : components/InterventionActions.jsx.
+// (Les actions de l'admin — valider une urgence, rapport envoyé au client — arrivent à l'étape 5.)
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import axios from 'axios'
@@ -14,6 +15,7 @@ import {
   CATEGORIES, REASONS, STATUS_LABELS, categoryLabel, downloadReportFile, formatSlot, personName, sizeLabel,
 } from './interventions'
 import { InterventionStatus } from './components/InterventionStatus'
+import { InterventionActions } from './components/InterventionActions'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import '../demandes/Demandes.css'
@@ -22,14 +24,18 @@ import './Interventions.css'
 function InterventionDetail() {
   const { id } = useParams()
   const [intervention, setIntervention] = useState(null)
+  // boutons autorisés pour la personne connectée (calculés par le serveur)
+  const [actions, setActions] = useState(null)
   const [notFound, setNotFound] = useState(false)
+  // change après chaque action (démarrer, reporter...) : on recharge la fiche
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     axios
       .get(`${API}/interventions/${id}`, { headers: authHeaders() })
-      .then((res) => setIntervention(res.data.data))
+      .then((res) => { setIntervention(res.data.data); setActions(res.data.actions || null) })
       .catch(() => setNotFound(true))
-  }, [id])
+  }, [id, version])
 
   if (notFound) {
     return (
@@ -98,6 +104,8 @@ function InterventionDetail() {
 
         <div className="demande-detail">
           <div className="demande-detail__main">
+            <InterventionActions intervention={i} actions={actions} onDone={() => setVersion((v) => v + 1)} />
+
             <section className="demande-card">
               <h2 className="demande-card__title">Intervention</h2>
               <div className="intervention-info">
