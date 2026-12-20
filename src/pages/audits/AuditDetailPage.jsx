@@ -6,6 +6,7 @@ import {
     AlertTriangle,
     ArrowLeft,
     Building2,
+    CalendarPlus,
     ClipboardCheck,
     Cpu,
     History,
@@ -68,6 +69,7 @@ function AuditDetailPage() {
     const navigate = useNavigate()
     const canUpdate = usePermission('audits', 'update')
     const canDelete = usePermission('audits', 'delete') // admin uniquement
+    const canPlan = usePermission('interventions', 'create')
 
     const [audit, setAudit] = useState(null)
     const [employees, setEmployees] = useState([])
@@ -204,6 +206,13 @@ function AuditDetailPage() {
                             <span className={`audit-status__dot audit-status--${audit.status}`} />
                             {AUDIT_STATUS[audit.status] || audit.status}
                         </span>
+
+                        {/* Planifier : ouvre le formulaire d'intervention pré-rempli (audit énergétique, contexte, lieu, contact) */}
+                        {canPlan && (
+                            <Button size="sm" asChild>
+                                <Link to={`/interventions/nouvelle?audit=${audit._id}`}><CalendarPlus />Planifier l'audit</Link>
+                            </Button>
+                        )}
 
                         {/* Supprimer : visible seulement avec la permission audits:delete */}
                         {canDelete && (

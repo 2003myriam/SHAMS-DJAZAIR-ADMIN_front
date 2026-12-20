@@ -103,7 +103,9 @@ function InterventionsCalendar() {
   const canCreate = usePermission('interventions', 'create')
   const [params, setParams] = useSearchParams()
 
-  const view = VIEWS[params.get('vue')] ? params.get('vue') : 'mois'
+  // sur téléphone, la vue « Jour » par défaut (le mois en 7 colonnes est illisible sur un petit écran)
+  const defaultView = typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches ? 'jour' : 'mois'
+  const view = VIEWS[params.get('vue')] ? params.get('vue') : defaultView
   const ref = parseDay(params.get('date')) || parseDay(toDayInput(new Date()))
   const engineer = params.get('ingenieur') || (role === 'engineer' ? 'me' : 'all')
   const category = params.get('categorie') || 'all'

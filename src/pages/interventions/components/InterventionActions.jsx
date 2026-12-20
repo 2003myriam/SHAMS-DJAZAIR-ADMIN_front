@@ -83,7 +83,7 @@ function PostponeDialog({ intervention, open, onOpenChange, onDone }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) close() }}>
-      <DialogContent>
+      <DialogContent className="intervention-dialog">
         <DialogHeader>
           <DialogTitle>Reporter {intervention.number}</DialogTitle>
           <DialogDescription>Choisissez le nouveau créneau et le motif. Les personnes concernées sont prévenues.</DialogDescription>
@@ -146,7 +146,7 @@ function CancelDialog({ intervention, open, onOpenChange, onDone }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) close() }}>
-      <DialogContent>
+      <DialogContent className="intervention-dialog">
         <DialogHeader>
           <DialogTitle>Annuler {intervention.number}</DialogTitle>
           <DialogDescription>L'intervention ne sera plus au calendrier. Indiquez pourquoi : les personnes concernées sont prévenues.</DialogDescription>
@@ -207,7 +207,7 @@ function CompleteDialog({ intervention, open, onOpenChange, onDone }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) close() }}>
-      <DialogContent>
+      <DialogContent className="intervention-dialog">
         <DialogHeader>
           <DialogTitle>Marquer {intervention.number} comme accomplie</DialogTitle>
           <DialogDescription>Joignez le rapport technique : l'admin le reçoit pour l'envoyer au client.</DialogDescription>

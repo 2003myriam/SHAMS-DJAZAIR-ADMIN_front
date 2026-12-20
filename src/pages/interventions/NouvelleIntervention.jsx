@@ -19,7 +19,8 @@ import { usePermission } from '@/hooks/usePermission'
 import { API, authHeaders } from '../demandes/pipeline'
 import { useDebounced } from '../demandes/useDebounced'
 import { ClientPicker } from '../demandes/components/ClientPicker'
-import { CATEGORIES, DURATIONS, addHours, formatSlot, personName, toDate } from './interventions'
+import { auditTypeLabel } from '../audits/auditLabels'
+import { CATEGORIES, DURATIONS, addHours, formatSlot, personName, toDate, toDayInput } from './interventions'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import '../demandes/Demandes.css'
@@ -78,8 +79,53 @@ function NouvelleIntervention() {
   const presetClientId = searchParams.get('client')
   const presetDemandeId = searchParams.get('demande')
   const presetCompanyId = searchParams.get('company')
+  const presetAuditId = searchParams.get('audit')
+  // contact d'une demande d'audit pas encore client : pré-remplit la création du client
+  const [clientPrefill, setClientPrefill] = useState(null)
   useEffect(() => {
-    if (presetDemandeId) {
+    if (presetAuditId) {
+      // ?audit=<id> : ouvert depuis une demande d'audit -> catégorie, contexte, lieu, date souhaitée, client
+      axios
+        .get(`/audit-requests/${presetAuditId}`, { headers: authHeaders() })
+        .then(async (res) => {
+          const a = res.data.data || res.data
+          const site = a.site || {}
+          const address = [site.address, site.city, site.wilaya].filter(Boolean).join(', ')
+          const wanted = a.preferredDate ? new Date(a.preferredDate) : null
+          const lines = [
+            `Demande d'audit du site — ${a.companyName || ''}`.trim(),
+            a.auditTypes?.length ? `Type(s) : ${a.auditTypes.map((t) => auditTypeLabel(t, a)).join(', ')}` : '',
+            a.installation?.description ? `Installation : ${a.installation.description}` : '',
+            a.installation?.knownIssues ? `Problèmes constatés : ${a.installation.knownIssues}` : '',
+            a.message ? `Message du client : ${a.message}` : '',
+          ].filter(Boolean)
+          setForm((f) => ({
+            ...f,
+            category: 'audit_energetique',
+            context: f.context || lines.join('\n'),
+            location: f.location || address,
+            day: f.day || (wanted && wanted > new Date() ? toDayInput(wanted) : ''),
+            siteContactName: f.siteContactName || [a.firstName, a.lastName].filter(Boolean).join(' '),
+            siteContactPhone: f.siteContactPhone || a.phone || '',
+          }))
+          // le contact existe déjà comme client ? on le choisit, sinon on propose de le créer (pré-rempli)
+          const dup = await axios
+            .get(`/commercial-clients/duplicates`, { params: { email: a.email, phone: a.phone }, headers: authHeaders() })
+            .then((r) => r.data.data || [])
+            .catch(() => [])
+          if (dup.length === 1) return loadClient(dup[0]._id)
+          setClientPrefill({
+            fullName: [a.firstName, a.lastName].filter(Boolean).join(' '),
+            email: a.email || '',
+            phone: a.phone || '',
+            position: a.jobTitle || '',
+            address,
+            source: 'site_web',
+          })
+          setClientSheetOpen(true)
+        })
+        .catch(() => toast.error("Demande d'audit introuvable."))
+    } else if (presetDemandeId) {
       axios
         .get(`${API}/demandes/${presetDemandeId}`, { headers: authHeaders() })
         .then((res) => {
@@ -106,7 +152,7 @@ function NouvelleIntervention() {
         })
         .catch(() => toast.error('Entreprise introuvable.'))
     }
-  }, [presetDemandeId, presetClientId, presetCompanyId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [presetAuditId, presetDemandeId, presetClientId, presetCompanyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ==========================================
   // 3. Quand et qui : créneau + disponibilité des ingénieurs
@@ -300,6 +346,7 @@ function NouvelleIntervention() {
               companyQuestion={company ? `Pour quel contact chez ${company.name} ?` : undefined}
               sheetOpen={clientSheetOpen}
               onSheetOpenChange={setClientSheetOpen}
+              prefill={clientPrefill}
             />
           </section>
 

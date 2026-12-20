@@ -312,3 +312,39 @@
 .suivi-row__actions {
   @apply flex shrink-0 items-center gap-2;
 }
+/* ===== Téléphone (ingénieur sur le terrain) ===== */
+/* fenêtres (Accomplie, Reporter, Reprogrammer…) : défilent au lieu de sortir de l'écran */
+.intervention-dialog {
+  @apply max-h-[90dvh] overflow-y-auto;
+}
+@media (max-width: 640px) {
+  .cal-filter {
+    @apply w-full;
+  }
+  .cal-title {
+    @apply ml-0 text-base;
+  }
+  .cal-grid__head {
+    @apply px-0.5 text-[0.65rem];
+  }
+  .cal-cell {
+    @apply min-h-20 p-0.5;
+  }
+  .cal-chip__text {
+    @apply hidden;
+  }
+  /* boutons d'action : pleine largeur, faciles à toucher */
+  .intervention-actions > button,
+  .intervention-actions > a,
+  .suivi-row__actions,
+  .suivi-row__actions > * {
+    @apply w-full;
+  }
+  .intervention-actions > button,
+  .suivi-row__actions > * {
+    @apply h-11 justify-center;
+  }
+  .intervention-upload {
+    @apply py-6;
+  }
+}

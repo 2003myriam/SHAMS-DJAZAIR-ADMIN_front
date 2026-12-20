@@ -7,6 +7,8 @@ import { Sidebar2 } from './sidebar2'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { useUnreadRefresh } from '@/context/NotificationsContext'
+import { useAuthStore } from '@/stores/auth-store'
+import { hasPermission } from '@/config/haspermission'
 
 export function SidebarGeneral() {
   const { pathname } = useLocation()
@@ -27,7 +29,7 @@ export function SidebarGeneral() {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       })
       setNotifications(response.data.data || [])
-    } catch (error) {
+    } catch {
       toast.error("Impossible de récupérer les notifications.")
     }
   }
@@ -42,12 +44,26 @@ export function SidebarGeneral() {
   const devisCount = notifications.filter(notife => (notife.type === "demande" || notife.type === "devis") && notife.isRead === false).length
   const auditsCount = notifications.filter(notife => notife.type === "audit" && notife.isRead === false).length
   const totalCommandes = commandesCount + devisCount + auditsCount
+
+  // pastille « À traiter » (interventions) : rechargée à chaque page et à chaque notification
+  const role = useAuthStore((s) => s.auth.user?.role)
+  const canSeeInterventions = hasPermission(role, 'interventions', 'read')
+  const [todoCount, setTodoCount] = useState(0)
+  useEffect(() => {
+    if (!canSeeInterventions) return
+    axios.get(`/my-day`, {
+      params: { only: 'todo' },
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    })
+      .then((res) => setTodoCount(res.data.data?.todo?.total || 0))
+      .catch(() => {})
+  }, [canSeeInterventions, pathname, unreadVersion])
   return (
     <>
       {/* Sidebar1 reçoit la fonction pour modifier selected */}
-      <Sidebar1 selected={selected} setSelected={setSelected} totalCommandes={totalCommandes} />
+      <Sidebar1 selected={selected} setSelected={setSelected} totalCommandes={totalCommandes} todoCount={todoCount} />
       {/* Sidebar2 reçoit la valeur actuelle */}
-      <Sidebar2 selected={selected} commandesCount={commandesCount} devisCount={devisCount} auditsCount={auditsCount} />
+      <Sidebar2 selected={selected} commandesCount={commandesCount} devisCount={devisCount} auditsCount={auditsCount} todoCount={todoCount} />
     </>
   )
 }

@@ -41,6 +41,7 @@ export function ClientSummary({ client }) {
 // company, companyContacts : ouverture depuis la fiche d'une entreprise (facultatif)
 // companyQuestion  : texte au-dessus des contacts de l'entreprise
 // sheetOpen / onSheetOpenChange : le parent peut ouvrir la création (ex : entreprise sans contact)
+// prefill : valeurs de départ du formulaire de création (ex : le contact d'une demande d'audit)
 export function ClientPicker({
   client,
   onChange,
@@ -49,6 +50,7 @@ export function ClientPicker({
   companyQuestion,
   sheetOpen,
   onSheetOpenChange,
+  prefill = null,
 }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -83,7 +85,7 @@ export function ClientPicker({
   // pré-remplir le formulaire de création avec ce qui a été tapé (+ l'entreprise si on vient de sa fiche)
   const newClientValues = useMemo(() => {
     const q = query.trim()
-    const values = company ? { companyId: company._id } : {}
+    const values = { ...(prefill || {}), ...(company ? { companyId: company._id } : {}) }
     if (!q) return values
     if (q.includes('@')) return { ...values, email: q }
     if (q.replace(/\D/g, '').length >= 6) return { ...values, phone: q }
@@ -171,6 +173,8 @@ export function ClientPicker({
         status="prospect"
         initialValues={newClientValues}
         onSave={handleCreated}
+        // client déjà connu : on le choisit au lieu d'en créer un deuxième
+        onUseExisting={handleCreated}
       />
     </>
   )

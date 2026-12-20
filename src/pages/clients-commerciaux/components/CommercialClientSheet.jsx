@@ -13,6 +13,7 @@ import '../../marques/Marque.css'
 import './CommercialClientSheet.css'
 import { CompanySheet } from '../../entreprises/components/CompanySheet'
 import { Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { CLIENT_SOURCES, SOURCE_DETAIL_PLACEHOLDER } from '../sources'
 
 const EMPTY_FORM = {
@@ -31,9 +32,36 @@ const EMPTY_FORM = {
 // status : "client" ou "prospect" -> pré-sélectionné selon la page ouverte
 // initialValues : champs pré-remplis (ex : le téléphone tapé dans la recherche de "Nouvelle demande")
 // onSave(client) : reçoit le client créé
-export function CommercialClientSheet({ open, onOpenChange, status, onSave, initialValues }) {
+// onUseExisting(client) (facultatif) : « Utiliser ce client » quand un client identique existe déjà
+export function CommercialClientSheet({ open, onOpenChange, status, onSave, initialValues, onUseExisting }) {
 
   const [form, setForm] = useState(EMPTY_FORM)
+
+  // ==========================================
+  // Doublons possibles : même email ou même téléphone qu'un client existant.
+  // On prévient pendant la saisie (sans bloquer : deux contacts peuvent partager le standard d'une entreprise).
+  // ==========================================
+  const [duplicates, setDuplicates] = useState({ key: '', list: [] })
+  const dupKey = open ? `${form.email.trim()}|${form.phone.replace(/\D/g, '')}` : ''
+  useEffect(() => {
+    const [email, digits] = dupKey.split('|')
+    if (!dupKey || (!email.includes('@') && (digits || '').length < 9)) return
+    const timer = setTimeout(() => {
+      axios.get(`${import.meta.env.VITE_API_URL}/commercial-clients/duplicates`, {
+        params: { email, phone: digits },
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      })
+        .then((res) => setDuplicates({ key: dupKey, list: res.data.data || [] }))
+        .catch(() => setDuplicates({ key: dupKey, list: [] }))
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [dupKey])
+  const possibleDuplicates = duplicates.key === dupKey ? duplicates.list : []
+
+  const pickExisting = (client) => {
+    onUseExisting?.(client)
+    onOpenChange(false)
+  }
   // entreprises (pour choisir l'entreprise du client)
   const [companies, setCompanies] = useState([])
   const [companySheetOpen, setCompanySheetOpen] = useState(false)
@@ -50,7 +78,7 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave, init
         }
       })
       setCompanies(response.data.data || [])
-    } catch (error) {
+    } catch {
       toast.error("Impossible de récupérer les entreprises.")
     }
   }
@@ -177,6 +205,29 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave, init
                 required
               />
             </div>
+
+            {/* ======== doublons possibles =========== */}
+            {possibleDuplicates.length > 0 && (
+              <div className="commercial-sheet__duplicates" role="status">
+                <p className="commercial-sheet__duplicates-title">Ce client existe peut-être déjà :</p>
+                {possibleDuplicates.map((c) => (
+                  <div key={c._id} className="commercial-sheet__duplicate">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{c.fullName}{c.companyId?.name && ` — ${c.companyId.name}`}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{[c.email, c.phone].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    {onUseExisting ? (
+                      <Button type="button" size="sm" variant="outline" onClick={() => pickExisting(c)}>Utiliser ce client</Button>
+                    ) : (
+                      <Button type="button" size="sm" variant="outline" asChild>
+                        <Link to={`/clients-commerciaux/${c._id}`} onClick={() => onOpenChange(false)}>Voir sa fiche</Link>
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">Si c'est une autre personne, continuez simplement.</p>
+              </div>
+            )}
           </section>
 
           <Separator />

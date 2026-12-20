@@ -85,7 +85,7 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) close() }}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="intervention-dialog sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Reprogrammer {intervention.number}</DialogTitle>
           <DialogDescription>Choisissez le nouveau créneau et les ingénieurs. Ils sont prévenus du changement.</DialogDescription>
@@ -179,7 +179,7 @@ function ValidateDialog({ intervention, open, onOpenChange, onDone }) {
   const conflicts = intervention.conflictsWith || []
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) close() }}>
-      <DialogContent>
+      <DialogContent className="intervention-dialog">
         <DialogHeader>
           <DialogTitle>Urgence {intervention.number}</DialogTitle>
           <DialogDescription>

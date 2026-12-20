@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import './sidebar1.css'
 
 // Sidebar d'icônes : choisit la section affichée dans Sidebar2
-export function Sidebar1({ selected, setSelected, totalCommandes }) {
+export function Sidebar1({ selected, setSelected, totalCommandes, todoCount }) {
   const { isMobile, setOpen, setOpenMobile } = useSidebar()
   // la section Employés n'est visible que pour ceux qui peuvent créer un employé (admin)
   const canCreateEmployee = usePermission('employees', 'create')
@@ -50,6 +50,9 @@ export function Sidebar1({ selected, setSelected, totalCommandes }) {
             >
               {item.key === 'Orders' && totalCommandes > 0 && (
                 <span className="notification-badge">{totalCommandes}</span>
+              )}
+              {item.key === 'Interventions' && todoCount > 0 && (
+                <span className="notification-badge">{todoCount}</span>
               )}
             </MenuItem>
           ))}

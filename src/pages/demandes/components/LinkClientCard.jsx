@@ -156,6 +156,8 @@ export function LinkClientCard({ demande, canUpdate, onLink }) {
         status="prospect"
         initialValues={initialValues}
         onSave={(created) => created?._id && onLink(created._id)}
+        // client déjà connu : on rattache la demande à lui
+        onUseExisting={(existing) => existing?._id && onLink(existing._id)}
       />
     </section>
   )

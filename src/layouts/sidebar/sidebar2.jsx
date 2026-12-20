@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import './sidebar2.css'
 
 // Sidebar de texte : liens de la section choisie dans Sidebar1
-export function Sidebar2({ selected, commandesCount, devisCount, auditsCount }) {
+export function Sidebar2({ selected, commandesCount, devisCount, auditsCount, todoCount }) {
   const { pathname } = useLocation()
   // ouverture / fermeture gérées par le SidebarProvider
   // (bouton du header, Ctrl+B)
@@ -61,6 +61,10 @@ export function Sidebar2({ selected, commandesCount, devisCount, auditsCount }) 
 
             {item.key === 'Pipeline' && devisCount > 0 && (
               <span className="notification-badge">{devisCount}</span>
+            )}
+
+            {item.key === 'InterventionsToDo' && todoCount > 0 && (
+              <span className="notification-badge">{todoCount}</span>
             )}
 
             {item.key === 'audit' && auditsCount > 0 && (

@@ -1,8 +1,47 @@
 /*
- * Styles de la page Aperçu général.
+ * Styles de la page d'accueil « Ma journée ».
  */
 @reference '../../styles/index.css';
 
 .dashboard__title {
   @apply text-2xl font-bold tracking-tight;
+}
+
+.myday-date {
+  @apply capitalize;
+}
+
+.myday-shortcuts {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.myday-kbd {
+  @apply ms-1 rounded border px-1 text-[10px] text-muted-foreground;
+}
+
+/* tout est fait : un message calme, pas de tableau vide */
+.myday-calm {
+  @apply mt-6 flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center text-muted-foreground;
+}
+.myday-calm svg {
+  @apply size-8 text-emerald-600;
+}
+
+/* résumé « à traiter » sur une ligne */
+.myday-todo {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border bg-card p-3 text-sm transition-colors hover:bg-accent;
+}
+.myday-todo__open {
+  @apply ms-auto text-xs font-medium text-primary;
+}
+
+.myday-row {
+  @apply transition-colors hover:bg-accent;
+}
+
+.myday-notes {
+  @apply mt-4 text-sm text-muted-foreground;
+}
+.myday-notes a {
+  @apply underline underline-offset-2 hover:text-foreground;
 }
