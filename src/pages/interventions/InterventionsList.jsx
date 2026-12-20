@@ -1,6 +1,6 @@
 // Liste des interventions à venir (aujourd'hui + 60 jours).
-// Ingénieur : ses interventions par défaut. Commercial / admin : toute l'équipe par défaut.
-// (Le calendrier complet arrive à l'étape suivante.)
+// Ingénieur : « Mes interventions » (affecté) par défaut. Commercial / admin : « Toute l'équipe » par défaut,
+// ou « Planifiées par moi ». Repère « Rapport attendu » quand la fin prévue est passée sans rapport.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
@@ -27,6 +27,9 @@ function InterventionCard({ i }) {
         <span className="intervention-card__number">{i.number}</span>
         <InterventionStatus status={i.status} />
         {i.urgent && <span className="intervention-urgent-badge">Urgente</span>}
+        {['planifiee', 'en_cours'].includes(i.status) && new Date(i.end) < new Date() && (
+          <span className="intervention-late-badge">Rapport attendu</span>
+        )}
       </div>
       <p className="intervention-card__title">
         {categoryLabel(i)} · {client?.fullName}
@@ -43,7 +46,7 @@ function InterventionsList() {
   const role = useAuthStore((s) => s.auth.user?.role)
   const canCreate = usePermission('interventions', 'create')
   const isEngineer = role === 'engineer'
-  // "me" = seulement les miennes, "all" = toute l'équipe
+  // "me" = ingénieur : celles où il est affecté ; commercial / admin : celles qu'il a planifiées. "all" = toute l'équipe
   const [scope, setScope] = useState(isEngineer ? 'me' : 'all')
   const [items, setItems] = useState(null)
   const [error, setError] = useState(false)
@@ -60,12 +63,12 @@ function InterventionsList() {
           from: from.toISOString(),
           to: to.toISOString(),
           status: 'en_attente_validation,planifiee,en_cours,a_reprogrammer,accomplie',
-          ...(scope === 'me' ? { engineer: 'me' } : {}),
+          ...(scope === 'me' ? (isEngineer ? { engineer: 'me' } : { createdBy: 'me' }) : {}),
         },
       })
       .then((res) => { setItems(res.data.data || []); setError(false) })
       .catch(() => setError(true))
-  }, [scope])
+  }, [scope, isEngineer])
 
   const today = toDayInput(new Date())
   const todayItems = (items || []).filter((i) => toDayInput(new Date(i.start)) <= today && toDayInput(new Date(i.end)) >= today)
@@ -94,7 +97,7 @@ function InterventionsList() {
 
         <div className="intervention-scope">
           <Button size="sm" variant={scope === 'me' ? 'default' : 'outline'} onClick={() => setScope('me')}>
-            Mes interventions
+            {isEngineer ? 'Mes interventions' : 'Planifiées par moi'}
           </Button>
           <Button size="sm" variant={scope === 'all' ? 'default' : 'outline'} onClick={() => setScope('all')}>
             Toute l'équipe

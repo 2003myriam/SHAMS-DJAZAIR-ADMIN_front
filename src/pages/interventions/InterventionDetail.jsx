@@ -1,6 +1,6 @@
 // Détail d'une intervention : client, catégorie, créneau, ingénieurs, lieu, contexte, rapport et historique.
 // Boutons de suivi (démarrer, accomplie + rapport, reporter, annuler) : components/InterventionActions.jsx.
-// (Les actions de l'admin — valider une urgence, rapport envoyé au client — arrivent à l'étape 5.)
+// Bloc Gestion (commercial / admin : reprogrammer, relancer, valider une urgence, rapport envoyé) : components/OfficeActions.jsx.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import axios from 'axios'
@@ -16,6 +16,7 @@ import {
 } from './interventions'
 import { InterventionStatus } from './components/InterventionStatus'
 import { InterventionActions } from './components/InterventionActions'
+import { OfficeActions } from './components/OfficeActions'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import '../demandes/Demandes.css'
@@ -105,6 +106,7 @@ function InterventionDetail() {
         <div className="demande-detail">
           <div className="demande-detail__main">
             <InterventionActions intervention={i} actions={actions} onDone={() => setVersion((v) => v + 1)} />
+            <OfficeActions intervention={i} actions={actions} onDone={() => setVersion((v) => v + 1)} />
 
             <section className="demande-card">
               <h2 className="demande-card__title">Intervention</h2>

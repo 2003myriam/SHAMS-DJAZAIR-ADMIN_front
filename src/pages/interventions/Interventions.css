@@ -293,3 +293,22 @@
 .intervention-files__remove svg {
   @apply size-4;
 }
+/* ===== À traiter ===== */
+.intervention-late-badge {
+  @apply rounded-full bg-amber-100 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200;
+}
+.suivi-section {
+  @apply mb-2;
+}
+.suivi-row {
+  @apply flex flex-wrap items-center gap-3 rounded-lg border border-l-4 bg-card p-3;
+}
+.suivi-row__main {
+  @apply flex min-w-0 flex-1 flex-col gap-1 hover:opacity-80;
+}
+.suivi-row__top {
+  @apply flex flex-wrap items-center gap-2;
+}
+.suivi-row__actions {
+  @apply flex shrink-0 items-center gap-2;
+}

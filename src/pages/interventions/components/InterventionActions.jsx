@@ -261,6 +261,8 @@ export function InterventionActions({ intervention, actions, onDone }) {
   if (!actions) return null
   const any = actions.start || actions.complete || actions.postpone || actions.cancel
   if (!any && !actions.availableFrom) return null
+  // l'admin a aussi ces boutons ; le bloc Gestion affiche déjà le retard pour lui
+  const showLate = actions.reportLate && actions.complete && !actions.isOffice
 
   const start = async () => {
     setStarting(true)
@@ -280,6 +282,11 @@ export function InterventionActions({ intervention, actions, onDone }) {
   return (
     <section className="demande-card">
       <h2 className="demande-card__title">Suivi de l'intervention</h2>
+      {showLate && (
+        <p className="intervention-notice">
+          La fin prévue est passée : marquez l'intervention comme accomplie avec le rapport, ou reportez-la.
+        </p>
+      )}
       <div className="intervention-actions">
         {actions.start && (
           <Button onClick={start} disabled={starting}><Play /> {starting ? 'Démarrage...' : 'Démarrer'}</Button>

@@ -36,6 +36,7 @@ export const MENU_ITEMS2 = [
   // PARENT interventions des ingénieurs
   // permission : lien affiché seulement si le rôle a ce droit
   {key: 'InterventionsCalendar', label: 'Calendrier',parent: 'Interventions',path: '/interventions/calendrier', permission: ['interventions', 'read'],},
+  {key: 'InterventionsToDo', label: 'À traiter',parent: 'Interventions',path: '/interventions/a-traiter', permission: ['interventions', 'read'],},
   {key: 'MyInterventions', label: 'Interventions à venir',parent: 'Interventions',path: '/interventions', permission: ['interventions', 'read'],},
   {key: 'NewIntervention', label: 'Planifier une intervention',parent: 'Interventions',path: '/interventions/nouvelle', permission: ['interventions', 'create'],},
   // PARENT clients (inscrits sur le site + clients commerciaux + prospects)
