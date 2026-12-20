@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
-import { ArrowLeft, Clock, Globe, Mail, MapPin, Phone, Plus, UserPlus } from 'lucide-react'
+import { ArrowLeft, Clock, Globe, Mail, MapPin, Phone, Plus, UserPlus, Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Header } from '@/layouts/header'
@@ -21,6 +21,7 @@ function EntrepriseFiche() {
   const canReadDemandes = usePermission('devis', 'read')
   const canCreateDemande = usePermission('devis', 'create')
   const canCreateContact = usePermission('customers', 'create')
+  const canPlanIntervention = usePermission('interventions', 'create')
 
   const [company, setCompany] = useState(null)
   const [notFound, setNotFound] = useState(false)
@@ -102,14 +103,24 @@ function EntrepriseFiche() {
               )}
             </div>
           </div>
-          {canCreateDemande && (
+          {(canCreateDemande || canPlanIntervention) && (
             <div className="produits__toolbar">
-              <Button asChild>
-                <Link to={`/demandes/nouvelle?company=${company._id}`}>
-                  <Plus />
-                  Nouvelle demande
-                </Link>
-              </Button>
+              {canPlanIntervention && (
+                <Button asChild variant="outline">
+                  <Link to={`/interventions/nouvelle?company=${company._id}`}>
+                    <Wrench />
+                    Planifier une intervention
+                  </Link>
+                </Button>
+              )}
+              {canCreateDemande && (
+                <Button asChild>
+                  <Link to={`/demandes/nouvelle?company=${company._id}`}>
+                    <Plus />
+                    Nouvelle demande
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
         </div>

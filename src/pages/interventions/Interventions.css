@@ -1,0 +1,124 @@
+/*
+ * Styles des interventions (formulaire, détail). Mêmes principes que le pipeline :
+ * sobre, peu de couleurs, pas d'alertes rouges. Les blocs réutilisent les classes demande-* (Demandes.css).
+ */
+@reference '../../styles/index.css';
+
+/* demande liée (ouverture depuis le pipeline) */
+.intervention-linked {
+  @apply inline-flex w-fit items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1 text-sm text-muted-foreground;
+}
+.intervention-linked svg {
+  @apply size-4;
+}
+.intervention-linked a {
+  @apply font-medium text-foreground hover:underline;
+}
+
+/* pastille de couleur d'une catégorie */
+.intervention-dot {
+  @apply me-2 inline-block size-2.5 shrink-0 rounded-full;
+}
+
+.intervention-hint {
+  @apply text-xs text-muted-foreground;
+}
+.intervention-hint--error {
+  @apply text-destructive;
+}
+
+/* durées en un clic */
+.intervention-durations {
+  @apply -mt-2 flex flex-wrap items-center gap-2;
+}
+.intervention-chip {
+  @apply inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+}
+.intervention-chip--check {
+  @apply select-none;
+}
+
+/* choix des ingénieurs : libre / pris */
+.intervention-engineers {
+  @apply grid gap-2 sm:grid-cols-2;
+}
+.intervention-engineer {
+  @apply flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-start text-sm transition-colors hover:bg-accent;
+}
+.intervention-engineer.is-selected {
+  @apply border-primary bg-primary/5;
+}
+.intervention-engineer__name {
+  @apply min-w-0 flex-1 truncate font-medium;
+}
+.intervention-engineer__state {
+  @apply shrink-0 text-xs text-emerald-700;
+}
+.intervention-engineer.is-busy .intervention-engineer__state {
+  @apply text-amber-700;
+}
+
+/* créneau déjà pris : encadré calme (ambre, pas rouge) */
+.intervention-conflict {
+  @apply flex gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200;
+}
+.intervention-conflict > svg {
+  @apply mt-0.5 size-4 shrink-0;
+}
+.intervention-conflict p + p {
+  @apply mt-1;
+}
+
+.intervention-urgent {
+  @apply flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 text-sm;
+}
+.intervention-urgent > span {
+  @apply grid gap-0.5;
+}
+
+.intervention-done__icon--pending {
+  @apply text-amber-600;
+}
+
+/* ================= DÉTAIL ================= */
+.intervention-status {
+  @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium;
+}
+.intervention-status--en_attente_validation,
+.intervention-status--a_reprogrammer {
+  @apply border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200;
+}
+.intervention-status--planifiee {
+  @apply border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200;
+}
+.intervention-status--en_cours {
+  @apply border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-200;
+}
+.intervention-status--accomplie {
+  @apply border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200;
+}
+.intervention-status--annulee {
+  @apply bg-muted text-muted-foreground;
+}
+
+.intervention-urgent-badge {
+  @apply inline-flex items-center rounded-full border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground;
+}
+
+.intervention-info {
+  @apply grid gap-3 text-sm;
+}
+.intervention-info__row {
+  @apply flex items-start gap-2;
+}
+.intervention-info__row > svg {
+  @apply mt-0.5 size-4 shrink-0 text-muted-foreground;
+}
+
+.intervention-context {
+  @apply whitespace-pre-line text-sm;
+}
+
+.intervention-notice {
+  @apply rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground;
+}

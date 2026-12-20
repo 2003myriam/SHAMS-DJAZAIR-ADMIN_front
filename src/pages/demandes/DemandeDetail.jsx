@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { ArrowLeft, ArrowRightLeft, Building2, Check, Mail, Pencil, Phone, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, Building2, Check, Mail, Pencil, Phone, Trash2, Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -38,6 +38,7 @@ function DemandeDetail() {
   const navigate = useNavigate()
   const canUpdate = usePermission('devis', 'update')
   const canDelete = usePermission('devis', 'delete')
+  const canPlanIntervention = usePermission('interventions', 'create')
 
   const [demande, setDemande] = useState(null)
   const [notFound, setNotFound] = useState(false)
@@ -150,6 +151,14 @@ function DemandeDetail() {
             </p>
           </div>
           <div className="produits__toolbar">
+            {canPlanIntervention && demande.clientId && (
+              <Button asChild variant="outline">
+                <Link to={`/interventions/nouvelle?demande=${demande._id}`}>
+                  <Wrench />
+                  Planifier une intervention
+                </Link>
+              </Button>
+            )}
             {canDelete && (
               <Button variant="outline" onClick={() => setDeleteOpen(true)}>
                 <Trash2 />

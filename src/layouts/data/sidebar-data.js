@@ -2,14 +2,16 @@
 // Pour ajouter un lien : l'ajouter dans MENU_ITEMS2 avec le bon "parent".
 import { LayoutDashboard } from 'lucide-react'
 import { AiOutlineProduct } from 'react-icons/ai'
-import { FiBriefcase, FiFileText, FiFolder, FiUsers } from "react-icons/fi";
+import { FiBriefcase, FiFileText, FiFolder, FiTool, FiUsers } from "react-icons/fi";
 import { RiContactsBook2Line } from "react-icons/ri";
 import { FaRegBell } from "react-icons/fa";
+import { hasPermission } from '@/config/haspermission'
 // Sidebar 1 : les icônes (une icône = une section)
 export const MENU_ITEMS = [
   // { key: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
   { key: 'Products', label: 'Produits', icon: AiOutlineProduct },
   { key: 'Orders', label: 'Demandes', icon: FiFileText },
+  { key: 'Interventions', label: 'Interventions', icon: FiTool },
   { key: 'Customers', label: 'Clients', icon: FiUsers },
   { key: 'Contacts', label: 'Contacts', icon: RiContactsBook2Line },
   // { key: 'Documents', label: 'Documents', icon: FiFolder },
@@ -30,6 +32,9 @@ export const MENU_ITEMS2 = [
   {key: 'Orders', label: 'Toutes les commandes',parent: 'Orders',path: '/commande',},
   // les demandes de devis du site arrivent dans le pipeline (l'ancienne page /devis redirige vers /demandes)
   {key: 'audit', label: "Demande d'audit",parent: 'Orders',path: '/audits',},
+  // PARENT interventions des ingénieurs (le calendrier arrive à l'étape suivante)
+  // permission : lien affiché seulement si le rôle a ce droit
+  {key: 'NewIntervention', label: 'Planifier une intervention',parent: 'Interventions',path: '/interventions/nouvelle', permission: ['interventions', 'create'],},
   // PARENT clients (inscrits sur le site + clients commerciaux + prospects)
   {key: 'Clients', label: 'Clients du site',parent: 'Customers',path: '/clients',},
   {key: 'CommercialClients', label: 'Clients commerciaux',parent: 'Customers',path: '/clients-commerciaux',},
@@ -47,6 +52,13 @@ export const MENU_ITEMS2 = [
  
  
 ]
+
+// Un lien avec "permission: [ressource, action]" n'est affiché que si le rôle a ce droit
+export const canSeeItem = (item, role) => !item.permission || hasPermission(role, item.permission[0], item.permission[1])
+
+// Une section n'est affichée que si elle contient au moins un lien visible
+export const sectionHasItems = (sectionKey, role) =>
+  MENU_ITEMS2.some((item) => item.parent === sectionKey && canSeeItem(item, role))
 
 // Retourne le lien correspondant à l'URL actuelle (le plus précis)
 export function findActiveItem(pathname) {

@@ -1,23 +1,21 @@
 // Nouvelle demande (appel, email, visite...) :
 // 1. on cherche si le client existe déjà (sinon on le crée)
 // 2. on remplit la demande (produits du catalogue et/ou description, canal, responsable, prochaine action)
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { Building2, CheckCircle2, Mail, Phone, Plus, SearchIcon, UserPlus, X } from 'lucide-react'
+import { CheckCircle2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
-import { CommercialClientSheet } from '../clients-commerciaux/components/CommercialClientSheet'
 import { API, authHeaders, CHANNELS, productsPayload } from './pipeline'
-import { useDebounced } from './useDebounced'
 import { ProductsEditor } from './components/ProductsEditor'
+import { ClientPicker } from './components/ClientPicker'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import './Demandes.css'
@@ -38,13 +36,8 @@ function NouvelleDemande() {
   // ==========================================
   // 1. Client
   // ==========================================
-  const [clientQuery, setClientQuery] = useState('')
-  const [clientResults, setClientResults] = useState([])
-  // dernière recherche terminée : tant qu'elle diffère de la saisie, on affiche "Recherche..."
-  const [lastSearched, setLastSearched] = useState('')
   const [client, setClient] = useState(null)
   const [clientSheetOpen, setClientSheetOpen] = useState(false)
-  const debouncedClientQuery = useDebounced(clientQuery)
 
   // ouverte depuis la fiche d'un client (?client=<id>) : le client est déjà choisi
   const [searchParams] = useSearchParams()
@@ -78,46 +71,6 @@ function NouvelleDemande() {
       })
       .catch(() => toast.error('Entreprise introuvable.'))
   }, [presetCompanyId])
-
-  useEffect(() => {
-    const q = debouncedClientQuery.trim()
-    if (q.length < 2) return // les résultats ne sont pas affichés sous 2 caractères
-    let cancelled = false
-    axios
-      .get(`${API}/commercial-clients/search`, { params: { q }, headers: authHeaders() })
-      .then((res) => !cancelled && setClientResults(res.data.data || []))
-      .catch(() => {
-        if (cancelled) return
-        setClientResults([])
-        toast.error('Impossible de chercher les clients.')
-      })
-      .finally(() => !cancelled && setLastSearched(q))
-    return () => {
-      cancelled = true
-    }
-  }, [debouncedClientQuery])
-  const searchingClients = clientQuery.trim() !== lastSearched
-
-  // pré-remplir le formulaire de création avec ce qui a été tapé
-  // (et avec l'entreprise si la demande est faite depuis la fiche d'une entreprise)
-  const newClientValues = useMemo(() => {
-    const q = clientQuery.trim()
-    const values = company ? { companyId: company._id } : {}
-    if (!q) return values
-    if (q.includes('@')) return { ...values, email: q }
-    if (q.replace(/\D/g, '').length >= 6) return { ...values, phone: q }
-    return { ...values, fullName: q }
-  }, [clientSheetOpen]) // eslint-disable-line react-hooks/exhaustive-deps -- figé à l'ouverture
-
-  // client créé : on recharge sa fiche (avec l'entreprise) et on le sélectionne
-  const handleClientCreated = async (created) => {
-    try {
-      const res = await axios.get(`${API}/commercial-clients/${created._id}`, { headers: authHeaders() })
-      setClient(res.data.data)
-    } catch {
-      setClient(created)
-    }
-  }
 
   // ==========================================
   // 2. Demande
@@ -172,7 +125,6 @@ function NouvelleDemande() {
   const resetAll = () => {
     setCreated(null)
     setClient(null)
-    setClientQuery('')
     setForm(EMPTY_DEMANDE)
   }
 
@@ -225,68 +177,15 @@ function NouvelleDemande() {
               Client
             </h2>
 
-            {client ? (
-              <div className="demande-client demande-client--selected">
-                <ClientSummary client={client} />
-                <Button type="button" variant="ghost" size="sm" onClick={() => setClient(null)}>
-                  Changer
-                </Button>
-              </div>
-            ) : (
-              <>
-                {/* depuis la fiche d'une entreprise : ses contacts en premier */}
-                {company && companyContacts.length > 1 && (
-                  <div className="grid gap-1">
-                    <p className="demande-results__hint">Qui a fait la demande chez {company.name} ?</p>
-                    <div className="demande-results">
-                      {companyContacts.map((c) => (
-                        <button type="button" key={c._id} className="demande-client demande-client--option" onClick={() => setClient(c)}>
-                          <ClientSummary client={c} />
-                        </button>
-                      ))}
-                    </div>
-                    <p className="demande-results__hint">ou cherchez une autre personne :</p>
-                  </div>
-                )}
-                <div className="produits__search demande-search">
-                  <SearchIcon className="produits__search-icon" />
-                  <Input
-                    autoFocus
-                    placeholder="Téléphone, nom, email ou entreprise du client..."
-                    value={clientQuery}
-                    onChange={(e) => setClientQuery(e.target.value)}
-                    className="produits__search-input"
-                  />
-                  {clientQuery && (
-                    <button type="button" className="produits__search-clear" onClick={() => setClientQuery('')} aria-label="Effacer">
-                      <X />
-                    </button>
-                  )}
-                </div>
-
-                {clientQuery.trim().length >= 2 && (
-                  <div className="demande-results">
-                    {searchingClients && <p className="demande-results__hint">Recherche...</p>}
-                    {!searchingClients && clientResults.length === 0 && (
-                      <p className="demande-results__hint">Aucun client trouvé pour « {clientQuery.trim()} ».</p>
-                    )}
-                    {!searchingClients && clientResults.map((c) => (
-                      <button type="button" key={c._id} className="demande-client demande-client--option" onClick={() => setClient(c)}>
-                        <ClientSummary client={c} />
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <div className="demande-newclient">
-                  <span>{clientQuery.trim().length >= 2 ? "Ce n'est aucun de ces clients ?" : 'Nouveau client ?'}</span>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setClientSheetOpen(true)}>
-                    <UserPlus />
-                    Créer le client
-                  </Button>
-                </div>
-              </>
-            )}
+            <ClientPicker
+              client={client}
+              onChange={setClient}
+              company={company}
+              companyContacts={companyContacts}
+              companyQuestion={company ? `Qui a fait la demande chez ${company.name} ?` : undefined}
+              sheetOpen={clientSheetOpen}
+              onSheetOpenChange={setClientSheetOpen}
+            />
           </section>
 
           {/* ================= 2. DEMANDE ================= */}
@@ -386,44 +285,7 @@ function NouvelleDemande() {
           </section>
         </form>
       </Main>
-
-      {/* création d'un client (pré-rempli avec la recherche) — un nouveau contact est un prospect par défaut */}
-      <CommercialClientSheet
-        open={clientSheetOpen}
-        onOpenChange={setClientSheetOpen}
-        status="prospect"
-        initialValues={newClientValues}
-        onSave={handleClientCreated}
-      />
     </>
-  )
-}
-
-// carte résumé d'un client (résultat de recherche ou client choisi)
-function ClientSummary({ client }) {
-  return (
-    <div className="demande-client__body">
-      <span className="client__avatar">{(client.fullName?.[0] || '').toUpperCase()}</span>
-      <div className="min-w-0">
-        <div className="demande-client__name">
-          {client.fullName}
-          <Badge variant={client.status === 'client' ? 'secondary' : 'outline'}>
-            {client.status === 'client' ? 'Client' : 'Prospect'}
-          </Badge>
-        </div>
-        <div className="demande-client__meta">
-          {client.companyId?.name && (
-            <span><Building2 />{client.companyId.name}</span>
-          )}
-          {client.phone && (
-            <span><Phone />{client.phone}</span>
-          )}
-          {client.email && (
-            <span><Mail />{client.email}</span>
-          )}
-        </div>
-      </div>
-    </div>
   )
 }
 

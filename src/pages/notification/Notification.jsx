@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import axios from "axios"
 import { useNavigate } from "react-router-dom"
-import { Check, CheckCheck, ClipboardCheck, FileText, ShoppingCart, Trash2 } from "lucide-react"
+import { Check, CheckCheck, ClipboardCheck, FileText, ShoppingCart, Trash2, Wrench } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -55,6 +55,12 @@ const NOTIF_TYPES = {
         label: "Demande",
         icon: FileText,
         link: (id) => `/demandes/${id}`,
+    },
+    // intervention d'un ingénieur (notification personnelle) : ouvre l'intervention
+    intervention: {
+        label: "Intervention",
+        icon: Wrench,
+        link: (id) => `/interventions/${id}`,
     },
     // ancienne demande de devis (pas encore reprise) : recherche de l'email dans le pipeline
     devis: {

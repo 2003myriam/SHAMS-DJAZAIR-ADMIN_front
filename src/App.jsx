@@ -31,6 +31,8 @@ import Contacts from './pages/contacts/Contacts'
 import NouvelleDemande from './pages/demandes/NouvelleDemande'
 import Demandes from './pages/demandes/Demandes'
 import DemandeDetail from './pages/demandes/DemandeDetail'
+import NouvelleIntervention from './pages/interventions/NouvelleIntervention'
+import InterventionDetail from './pages/interventions/InterventionDetail'
 
 // /devis?search=email -> /demandes?search=email (anciens liens, favoris)
 function RedirectToPipeline() {
@@ -81,6 +83,8 @@ export default function App() {
             <Route path='/demandes' element={<Demandes />} />
             <Route path='/demandes/nouvelle' element={<NouvelleDemande />} />
             <Route path='/demandes/:id' element={<DemandeDetail />} />
+            <Route path='/interventions/nouvelle' element={<NouvelleIntervention />} />
+            <Route path='/interventions/:id' element={<InterventionDetail />} />
 
             {/* section Contacts : même page, le type change */}
             <Route path='/sous-traitants' element={<Contacts key='subcontractor' type='subcontractor' />} />

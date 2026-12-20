@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import axios from 'axios'
-import { ArrowLeft, Briefcase, Building2, Mail, MapPin, Phone, Plus } from 'lucide-react'
+import { ArrowLeft, Briefcase, Building2, Mail, MapPin, Phone, Plus, Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Header } from '@/layouts/header'
@@ -19,6 +19,7 @@ function ClientFiche() {
   const { id } = useParams()
   const canReadDemandes = usePermission('devis', 'read')
   const canCreateDemande = usePermission('devis', 'create')
+  const canPlanIntervention = usePermission('interventions', 'create')
 
   const [client, setClient] = useState(null)
   const [notFound, setNotFound] = useState(false)
@@ -88,14 +89,24 @@ function ClientFiche() {
               </p>
             </div>
           </div>
-          {canCreateDemande && (
+          {(canCreateDemande || canPlanIntervention) && (
             <div className="produits__toolbar">
-              <Button asChild>
-                <Link to={`/demandes/nouvelle?client=${client._id}`}>
-                  <Plus />
-                  Nouvelle demande
-                </Link>
-              </Button>
+              {canPlanIntervention && (
+                <Button asChild variant="outline">
+                  <Link to={`/interventions/nouvelle?client=${client._id}`}>
+                    <Wrench />
+                    Planifier une intervention
+                  </Link>
+                </Button>
+              )}
+              {canCreateDemande && (
+                <Button asChild>
+                  <Link to={`/demandes/nouvelle?client=${client._id}`}>
+                    <Plus />
+                    Nouvelle demande
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
         </div>
