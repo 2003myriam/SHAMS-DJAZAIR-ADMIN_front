@@ -28,6 +28,8 @@ import Settings from './pages/settings/Settings'
 import ClientsCommerciaux from './pages/clients-commerciaux/ClientsCommerciaux'
 import Contacts from './pages/contacts/Contacts'
 import NouvelleDemande from './pages/demandes/NouvelleDemande'
+import Demandes from './pages/demandes/Demandes'
+import DemandeDetail from './pages/demandes/DemandeDetail'
 
 export default function App() {
   return (
@@ -64,7 +66,9 @@ export default function App() {
             <Route path='/prospects' element={<ClientsCommerciaux key='prospect' status='prospect' />} />
 
             {/* pipeline commercial */}
+            <Route path='/demandes' element={<Demandes />} />
             <Route path='/demandes/nouvelle' element={<NouvelleDemande />} />
+            <Route path='/demandes/:id' element={<DemandeDetail />} />
 
             {/* section Contacts : même page, le type change */}
             <Route path='/sous-traitants' element={<Contacts key='subcontractor' type='subcontractor' />} />

@@ -81,6 +81,17 @@ export const formatDate = (date) =>
 export const clientName = (demande) => demande.clientId?.fullName || demande.contact?.name || 'Client à rattacher'
 export const companyName = (demande) => demande.clientId?.companyId?.name || demande.contact?.company || ''
 
+// produits du formulaire -> données envoyées au backend (lignes vides retirées, quantité >= 1)
+export const productsPayload = (products) =>
+  products
+    .filter((p) => p.productId || p.productReference?.trim() || p.productTitle?.trim())
+    .map(({ productId, productReference, productTitle, quantity }) => ({
+      productId,
+      productReference,
+      productTitle,
+      quantity: Math.max(1, Number(quantity) || 1),
+    }))
+
 // en-têtes d'authentification pour axios
 export const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` })
 export const API = import.meta.env.VITE_API_URL

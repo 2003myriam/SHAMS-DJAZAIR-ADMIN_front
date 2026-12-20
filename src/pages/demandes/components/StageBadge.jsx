@@ -1,0 +1,18 @@
+// Petits badges du pipeline : étape de la demande et pastille discrète "à relancer".
+import { Badge } from '@/components/ui/badge'
+import { isStale, STAGE_LABELS, STALE_DAYS } from '../pipeline'
+
+export function StageBadge({ stage }) {
+  return <Badge className={`demande-stage demande-stage--${stage}`}>{STAGE_LABELS[stage] || stage}</Badge>
+}
+
+// pastille grise, pas d'alerte : la demande n'a pas bougé depuis 7 jours
+export function StaleDot({ demande, withLabel = false }) {
+  if (!isStale(demande)) return null
+  return (
+    <span className="demande-stale" title={`Pas de changement depuis plus de ${STALE_DAYS} jours`}>
+      <span className="demande-stale__dot" />
+      {withLabel && 'À relancer'}
+    </span>
+  )
+}
