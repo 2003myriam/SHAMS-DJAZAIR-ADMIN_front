@@ -37,7 +37,7 @@ function InterventionDetail() {
         <Header />
         <Main>
           <p className="produits__empty">Intervention introuvable.</p>
-          <Button asChild variant="outline"><Link to="/interventions/nouvelle">Planifier une intervention</Link></Button>
+          <Button asChild variant="outline"><Link to="/interventions">Voir les interventions</Link></Button>
         </Main>
       </>
     )
@@ -59,7 +59,7 @@ function InterventionDetail() {
     <>
       <Header />
       <Main>
-        <Link to="/interventions/nouvelle" className="demande-back">
+        <Link to="/interventions" className="demande-back">
           <ArrowLeft />
           Interventions
         </Link>

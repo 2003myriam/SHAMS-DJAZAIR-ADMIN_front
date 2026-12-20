@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
+import { usePermission } from '@/hooks/usePermission'
 import { API, authHeaders, CHANNELS, productsPayload } from './pipeline'
 import { ProductsEditor } from './components/ProductsEditor'
 import { ClientPicker } from './components/ClientPicker'
@@ -33,6 +34,7 @@ const EMPTY_DEMANDE = {
 }
 
 function NouvelleDemande() {
+  const canCreate = usePermission('devis', 'create')
   // ==========================================
   // 1. Client
   // ==========================================
@@ -126,6 +128,19 @@ function NouvelleDemande() {
     setCreated(null)
     setClient(null)
     setForm(EMPTY_DEMANDE)
+  }
+
+  // l'ingénieur (lecture seule sur les demandes) ne peut pas en créer : on le dit tout de suite
+  if (!canCreate) {
+    return (
+      <>
+        <Header />
+        <Main>
+          <p className="produits__empty">Vous pouvez consulter les demandes, mais seuls les commerciaux et l'admin en créent.</p>
+          <Button asChild variant="outline"><Link to="/demandes">Voir le pipeline</Link></Button>
+        </Main>
+      </>
+    )
   }
 
   // ==========================================

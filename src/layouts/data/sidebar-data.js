@@ -28,12 +28,13 @@ export const MENU_ITEMS2 = [
   {key: 'Categories', label: 'Toutes les catégories',parent: 'Products',path: '/categorie',},
   // PARENT commande
   {key: 'Pipeline', label: 'Pipeline des demandes',parent: 'Orders',path: '/demandes',},
-  {key: 'NewDemande', label: 'Nouvelle demande',parent: 'Orders',path: '/demandes/nouvelle',},
+  {key: 'NewDemande', label: 'Nouvelle demande',parent: 'Orders',path: '/demandes/nouvelle', permission: ['devis', 'create'],},
   {key: 'Orders', label: 'Toutes les commandes',parent: 'Orders',path: '/commande',},
   // les demandes de devis du site arrivent dans le pipeline (l'ancienne page /devis redirige vers /demandes)
   {key: 'audit', label: "Demande d'audit",parent: 'Orders',path: '/audits',},
   // PARENT interventions des ingénieurs (le calendrier arrive à l'étape suivante)
   // permission : lien affiché seulement si le rôle a ce droit
+  {key: 'MyInterventions', label: 'Interventions à venir',parent: 'Interventions',path: '/interventions', permission: ['interventions', 'read'],},
   {key: 'NewIntervention', label: 'Planifier une intervention',parent: 'Interventions',path: '/interventions/nouvelle', permission: ['interventions', 'create'],},
   // PARENT clients (inscrits sur le site + clients commerciaux + prospects)
   {key: 'Clients', label: 'Clients du site',parent: 'Customers',path: '/clients',},

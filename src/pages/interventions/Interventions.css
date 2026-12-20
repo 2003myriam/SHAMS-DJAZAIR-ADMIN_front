@@ -122,3 +122,35 @@
 .intervention-notice {
   @apply rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground;
 }
+
+/* ===== Liste des interventions à venir ===== */
+.intervention-scope {
+  @apply mb-4 flex gap-2;
+}
+.intervention-section-title {
+  @apply mt-6 mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide;
+}
+.intervention-empty {
+  @apply rounded-md bg-muted px-4 py-4 text-sm text-muted-foreground;
+}
+.intervention-list {
+  @apply grid gap-3 md:grid-cols-2 xl:grid-cols-3;
+}
+.intervention-card {
+  @apply flex flex-col gap-1.5 rounded-lg border border-l-4 bg-card p-4 transition-colors hover:bg-accent;
+}
+.intervention-card__top {
+  @apply flex flex-wrap items-center gap-2;
+}
+.intervention-card__number {
+  @apply text-sm font-semibold;
+}
+.intervention-card__title {
+  @apply text-sm font-medium;
+}
+.intervention-card__line {
+  @apply flex items-center gap-1.5 text-xs text-muted-foreground;
+}
+.intervention-card__line svg {
+  @apply size-3.5 shrink-0;
+}
