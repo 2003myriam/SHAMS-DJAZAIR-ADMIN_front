@@ -27,6 +27,7 @@ import Employes from './pages/employes/Employes'
 import Settings from './pages/settings/Settings'
 import ClientsCommerciaux from './pages/clients-commerciaux/ClientsCommerciaux'
 import ClientFiche from './pages/clients-commerciaux/ClientFiche'
+import EntrepriseFiche from './pages/entreprises/EntrepriseFiche'
 import Contacts from './pages/contacts/Contacts'
 import NouvelleDemande from './pages/demandes/NouvelleDemande'
 import Demandes from './pages/demandes/Demandes'
@@ -57,6 +58,8 @@ export default function App() {
             <Route path='/clients' element={<Clients />} />
             <Route path='/fournisseurs' element={<Fournisseurs />} />
             <Route path='/entreprises' element={<Entreprises />} />
+            {/* fiche d'une entreprise : contacts + toutes leurs demandes */}
+            <Route path='/entreprises/:id' element={<EntrepriseFiche />} />
             <Route path='/employes' element={<Employes />} />
             {/* paramètres du compte (ouverts depuis le menu profil du header) */}
             <Route path='/settings' element={<Settings />} />       {/*puisque elle est a l'interieur de AuthenticatedLayout elle va s'afficher avec le sidebar et tt mais pas d'icone de paramtre dans le sidebar    */}

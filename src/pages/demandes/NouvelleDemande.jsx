@@ -57,6 +57,28 @@ function NouvelleDemande() {
       .catch(() => toast.error('Client introuvable.'))
   }, [presetClientId])
 
+  // ouverte depuis la fiche d'une entreprise (?company=<id>) :
+  // 1 contact -> choisi automatiquement ; plusieurs -> on les propose ; aucun -> création d'un contact
+  const presetCompanyId = searchParams.get('company')
+  const [company, setCompany] = useState(null)
+  const [companyContacts, setCompanyContacts] = useState([])
+  useEffect(() => {
+    if (!presetCompanyId) return
+    const headers = authHeaders()
+    Promise.all([
+      axios.get(`${API}/companies/${presetCompanyId}`, { headers }),
+      axios.get(`${API}/commercial-clients`, { params: { companyId: presetCompanyId, limit: 200 }, headers }),
+    ])
+      .then(([companyRes, contactsRes]) => {
+        const contacts = contactsRes.data.data || []
+        setCompany(companyRes.data.data)
+        setCompanyContacts(contacts)
+        if (contacts.length === 1) setClient(contacts[0])
+        if (contacts.length === 0) setClientSheetOpen(true)
+      })
+      .catch(() => toast.error('Entreprise introuvable.'))
+  }, [presetCompanyId])
+
   useEffect(() => {
     const q = debouncedClientQuery.trim()
     if (q.length < 2) return // les résultats ne sont pas affichés sous 2 caractères
@@ -77,11 +99,14 @@ function NouvelleDemande() {
   const searchingClients = clientQuery.trim() !== lastSearched
 
   // pré-remplir le formulaire de création avec ce qui a été tapé
+  // (et avec l'entreprise si la demande est faite depuis la fiche d'une entreprise)
   const newClientValues = useMemo(() => {
     const q = clientQuery.trim()
-    if (q.includes('@')) return { email: q }
-    if (q.replace(/\D/g, '').length >= 6) return { phone: q }
-    return { fullName: q }
+    const values = company ? { companyId: company._id } : {}
+    if (!q) return values
+    if (q.includes('@')) return { ...values, email: q }
+    if (q.replace(/\D/g, '').length >= 6) return { ...values, phone: q }
+    return { ...values, fullName: q }
   }, [clientSheetOpen]) // eslint-disable-line react-hooks/exhaustive-deps -- figé à l'ouverture
 
   // client créé : on recharge sa fiche (avec l'entreprise) et on le sélectionne
@@ -209,6 +234,20 @@ function NouvelleDemande() {
               </div>
             ) : (
               <>
+                {/* depuis la fiche d'une entreprise : ses contacts en premier */}
+                {company && companyContacts.length > 1 && (
+                  <div className="grid gap-1">
+                    <p className="demande-results__hint">Qui a fait la demande chez {company.name} ?</p>
+                    <div className="demande-results">
+                      {companyContacts.map((c) => (
+                        <button type="button" key={c._id} className="demande-client demande-client--option" onClick={() => setClient(c)}>
+                          <ClientSummary client={c} />
+                        </button>
+                      ))}
+                    </div>
+                    <p className="demande-results__hint">ou cherchez une autre personne :</p>
+                  </div>
+                )}
                 <div className="produits__search demande-search">
                   <SearchIcon className="produits__search-icon" />
                   <Input

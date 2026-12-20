@@ -2,7 +2,7 @@
 // La même page sert pour les deux : status = "client" ou "prospect".
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -181,7 +181,17 @@ function ClientsCommerciaux({ status }) {
                                     {/* poste */}
                                     <TableCell>{c.position || '-'}</TableCell>
                                     {/* entreprise */}
-                                    <TableCell>{c.companyId?.name || '-'}</TableCell>
+                                    <TableCell>
+                                        {c.companyId?._id ? (
+                                            <Link
+                                                to={`/entreprises/${c.companyId._id}`}
+                                                className="hover:underline"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                {c.companyId.name}
+                                            </Link>
+                                        ) : '-'}
+                                    </TableCell>
                                     {/* secteurs d'activité de l'entreprise (elle peut en avoir plusieurs) */}
                                     <TableCell>
                                         {c.companyId?.activitySectorIds?.length > 0

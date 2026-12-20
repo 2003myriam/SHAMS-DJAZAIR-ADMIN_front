@@ -278,7 +278,9 @@ function DemandeDetail() {
                       {client.status === 'client' ? 'Client' : 'Prospect'}
                     </Badge>
                   </div>
-                  {client.companyId?.name && <div className="demande-contact"><Building2 />{client.companyId.name}</div>}
+                  {client.companyId?.name && (
+                    <Link className="demande-contact" to={`/entreprises/${client.companyId._id}`}><Building2 />{client.companyId.name}</Link>
+                  )}
                   {client.phone && <a className="demande-contact" href={`tel:${client.phone}`}><Phone />{client.phone}</a>}
                   {client.email && <a className="demande-contact" href={`mailto:${client.email}`}><Mail />{client.email}</a>}
                 </div>
