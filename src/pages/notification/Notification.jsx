@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import axios from "axios"
 import { useNavigate } from "react-router-dom"
-import { Check, CheckCheck, ClipboardCheck, FileText, ShoppingCart, Trash2 } from "lucide-react"
+import { Check, CheckCheck, ClipboardCheck, FileText, ShoppingCart, Trash2, Wrench } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,7 +19,7 @@ import { Header } from "@/layouts/header"
 import { Main } from "@/layouts/main"
 import Pagination from "@mui/material/Pagination"
 import { useUnreadRefresh } from "@/context/NotificationsContext"
-import "../devis/Devis.css"
+import '@/styles/list-page.css'
 import "./Notification.css"
 
 // Le backend protège toutes les routes /notification (verifyToken) : on envoie le token à chaque appel
@@ -50,10 +50,23 @@ const NOTIF_TYPES = {
         icon: ShoppingCart,
         link: (id, related) => listLink("/commande", id, related?.orderNumber),
     },
+    // demande de devis envoyée depuis le site : ouvre la demande dans le pipeline
+    demande: {
+        label: "Demande",
+        icon: FileText,
+        link: (id) => `/demandes/${id}`,
+    },
+    // intervention d'un ingénieur (notification personnelle) : ouvre l'intervention
+    intervention: {
+        label: "Intervention",
+        icon: Wrench,
+        link: (id) => `/interventions/${id}`,
+    },
+    // ancienne demande de devis (pas encore reprise) : recherche de l'email dans le pipeline
     devis: {
         label: "Devis",
         icon: FileText,
-        link: (id, related) => listLink("/devis", id, related?.email),
+        link: (id, related) => (related?.email ? `/demandes?search=${encodeURIComponent(related.email)}` : "/demandes"),
     },
     audit: {
         label: "Audit",

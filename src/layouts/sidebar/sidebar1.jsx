@@ -3,16 +3,21 @@
 import { Menu, MenuItem, Sidebar } from 'react-pro-sidebar'
 import logo from '@/assets/logo.png'
 import { useSidebar } from '@/components/ui/sidebar'
-import { MENU_ITEMS } from '@/layouts/data/sidebar-data'
+import { MENU_ITEMS, sectionHasItems } from '@/layouts/data/sidebar-data'
 import { usePermission } from '@/hooks/usePermission'
+import { useAuthStore } from '@/stores/auth-store'
 import './sidebar1.css'
 
 // Sidebar d'icônes : choisit la section affichée dans Sidebar2
-export function Sidebar1({ selected, setSelected, totalCommandes }) {
+export function Sidebar1({ selected, setSelected, totalCommandes, todoCount }) {
   const { isMobile, setOpen, setOpenMobile } = useSidebar()
   // la section Employés n'est visible que pour ceux qui peuvent créer un employé (admin)
   const canCreateEmployee = usePermission('employees', 'create')
-  const menuItems = MENU_ITEMS.filter((item) => item.key !== 'Employees' || canCreateEmployee)
+  const role = useAuthStore((s) => s.auth.user?.role)
+  // + une section sans aucun lien autorisé pour ce rôle n'est pas affichée
+  const menuItems = MENU_ITEMS.filter(
+    (item) => (item.key !== 'Employees' || canCreateEmployee) && sectionHasItems(item.key, role)
+  )
 
   const handleSelect = (key) => {
     setSelected(key)
@@ -45,6 +50,9 @@ export function Sidebar1({ selected, setSelected, totalCommandes }) {
             >
               {item.key === 'Orders' && totalCommandes > 0 && (
                 <span className="notification-badge">{totalCommandes}</span>
+              )}
+              {item.key === 'Interventions' && todoCount > 0 && (
+                <span className="notification-badge">{todoCount}</span>
               )}
             </MenuItem>
           ))}

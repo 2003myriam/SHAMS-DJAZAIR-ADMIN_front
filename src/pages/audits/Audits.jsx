@@ -17,7 +17,7 @@ import {
     timeAgo,
 } from './auditLabels'
 import '../products/Produits.css'
-import '../devis/Devis.css'
+import '@/styles/list-page.css'
 import './Audits.css'
 
 const PER_PAGE = 12

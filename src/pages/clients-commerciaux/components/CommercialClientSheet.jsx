@@ -13,6 +13,8 @@ import '../../marques/Marque.css'
 import './CommercialClientSheet.css'
 import { CompanySheet } from '../../entreprises/components/CompanySheet'
 import { Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CLIENT_SOURCES, SOURCE_DETAIL_PLACEHOLDER } from '../sources'
 
 const EMPTY_FORM = {
   fullName: '',
@@ -22,13 +24,44 @@ const EMPTY_FORM = {
   companyId: '',
   address: '',
   status: 'client',
+  source: '',
+  sourceDetail: '',
   isActive: true,
 }
 
 // status : "client" ou "prospect" -> pré-sélectionné selon la page ouverte
-export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
+// initialValues : champs pré-remplis (ex : le téléphone tapé dans la recherche de "Nouvelle demande")
+// onSave(client) : reçoit le client créé
+// onUseExisting(client) (facultatif) : « Utiliser ce client » quand un client identique existe déjà
+export function CommercialClientSheet({ open, onOpenChange, status, onSave, initialValues, onUseExisting }) {
 
   const [form, setForm] = useState(EMPTY_FORM)
+
+  // ==========================================
+  // Doublons possibles : même email ou même téléphone qu'un client existant.
+  // On prévient pendant la saisie (sans bloquer : deux contacts peuvent partager le standard d'une entreprise).
+  // ==========================================
+  const [duplicates, setDuplicates] = useState({ key: '', list: [] })
+  const dupKey = open ? `${form.email.trim()}|${form.phone.replace(/\D/g, '')}` : ''
+  useEffect(() => {
+    const [email, digits] = dupKey.split('|')
+    if (!dupKey || (!email.includes('@') && (digits || '').length < 9)) return
+    const timer = setTimeout(() => {
+      axios.get(`${import.meta.env.VITE_API_URL}/commercial-clients/duplicates`, {
+        params: { email, phone: digits },
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      })
+        .then((res) => setDuplicates({ key: dupKey, list: res.data.data || [] }))
+        .catch(() => setDuplicates({ key: dupKey, list: [] }))
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [dupKey])
+  const possibleDuplicates = duplicates.key === dupKey ? duplicates.list : []
+
+  const pickExisting = (client) => {
+    onUseExisting?.(client)
+    onOpenChange(false)
+  }
   // entreprises (pour choisir l'entreprise du client)
   const [companies, setCompanies] = useState([])
   const [companySheetOpen, setCompanySheetOpen] = useState(false)
@@ -45,7 +78,7 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
         }
       })
       setCompanies(response.data.data || [])
-    } catch (error) {
+    } catch {
       toast.error("Impossible de récupérer les entreprises.")
     }
   }
@@ -53,9 +86,9 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
   // à chaque ouverture : formulaire vide + liste des entreprises à jour
   useEffect(() => {
     if (!open) return
-    setForm({ ...EMPTY_FORM, status })
+    setForm({ ...EMPTY_FORM, status, ...initialValues })
     getCompanies()
-  }, [open, status])
+  }, [open, status, initialValues])
 
   // SOUMISSION DU FORMULAIRE
   const handleSubmit = async (e) => {
@@ -65,19 +98,23 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
       toast.error("Veuillez choisir une entreprise.")
       return
     }
+    if (!form.source) {
+      toast.error("Veuillez indiquer la provenance du client.")
+      return
+    }
 
     try {
       const token = localStorage.getItem("token")
 
-      await axios.post(`${import.meta.env.VITE_API_URL}/commercial-clients`, form, {
+      const response = await axios.post(`${import.meta.env.VITE_API_URL}/commercial-clients`, form, {
         headers: {
           Authorization: `Bearer ${token}`
         }
       })
 
       toast.success(form.status === 'prospect' ? "Prospect ajouté avec succès" : "Client commercial ajouté avec succès")
-      // recharger la liste dans la page parent
-      onSave?.()
+      // recharger la liste dans la page parent (ou sélectionner le client créé)
+      onSave?.(response.data.data)
       onOpenChange(false)
 
     } catch (error) {
@@ -168,6 +205,29 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
                 required
               />
             </div>
+
+            {/* ======== doublons possibles =========== */}
+            {possibleDuplicates.length > 0 && (
+              <div className="commercial-sheet__duplicates" role="status">
+                <p className="commercial-sheet__duplicates-title">Ce client existe peut-être déjà :</p>
+                {possibleDuplicates.map((c) => (
+                  <div key={c._id} className="commercial-sheet__duplicate">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{c.fullName}{c.companyId?.name && ` — ${c.companyId.name}`}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{[c.email, c.phone].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    {onUseExisting ? (
+                      <Button type="button" size="sm" variant="outline" onClick={() => pickExisting(c)}>Utiliser ce client</Button>
+                    ) : (
+                      <Button type="button" size="sm" variant="outline" asChild>
+                        <Link to={`/clients-commerciaux/${c._id}`} onClick={() => onOpenChange(false)}>Voir sa fiche</Link>
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">Si c'est une autre personne, continuez simplement.</p>
+              </div>
+            )}
           </section>
 
           <Separator />
@@ -219,6 +279,45 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave }) {
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
                 required
+              />
+            </div>
+          </section>
+
+          <Separator />
+
+          {/* ================= Provenance ================= */}
+          <section className="produit-sheet__section">
+            <h3 className="produit-sheet__section-title">Provenance</h3>
+
+            {/* ======== comment nous a-t-il connus =========== */}
+            <div className="produit-sheet__field">
+              <Label>Comment nous a-t-il connus ?</Label>
+              <Select
+                value={form.source}
+                onValueChange={(source) => setForm({ ...form, source })}
+              >
+                <SelectTrigger className="produit-sheet__select">
+                  <SelectValue placeholder="Choisir une provenance" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {Object.entries(CLIENT_SOURCES).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* ======== précision =========== */}
+            <div className="produit-sheet__field">
+              <Label htmlFor="sourceDetail">Précision</Label>
+              <Input
+                id="sourceDetail"
+                placeholder={SOURCE_DETAIL_PLACEHOLDER[form.source] || 'Facultatif'}
+                value={form.sourceDetail}
+                onChange={(e) => setForm({ ...form, sourceDetail: e.target.value })}
+                required={form.source === 'autre'}
               />
             </div>
           </section>

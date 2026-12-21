@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
+import { saveAs } from 'file-saver'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { Download } from 'lucide-react'
-import '../devis/Devis.css'
+import '@/styles/list-page.css'
 import './Clients.css'
 import { usePermission } from '@/hooks/usePermission'
 
@@ -121,6 +122,7 @@ function Clients() {
                                 <TableHead>Nom et prénom</TableHead>
                                 <TableHead>Email</TableHead>
                                 <TableHead>Numéro de téléphone</TableHead>
+                                <TableHead>Provenance</TableHead>
                                 <TableHead className="devis__center">Date de création</TableHead>
                                 <TableHead className="devis__center">Rôle</TableHead>
                                 <TableHead className="devis__center">Statut</TableHead>
@@ -130,7 +132,7 @@ function Clients() {
                             {/* Aucun client */}
                             {users.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="produits__empty">Aucun client.</TableCell>
+                                    <TableCell colSpan={7} className="produits__empty">Aucun client.</TableCell>
                                 </TableRow>
                             )}
                             {/* Clients affichage */}
@@ -149,6 +151,10 @@ function Clients() {
                                     <TableCell>{u.email}</TableCell>
                                     {/* phone */}
                                     <TableCell>{u.phone}</TableCell>
+                                    {/* provenance : ils se sont inscrits eux-mêmes sur le site */}
+                                    <TableCell>
+                                        <Badge variant="outline">Site web (inscription)</Badge>
+                                    </TableCell>
                                     {/* date de création */}
                                     <TableCell className="devis__center">
                                         {getCreationDate(u).toLocaleDateString("fr-FR", {

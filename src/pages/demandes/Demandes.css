@@ -1,0 +1,335 @@
+/*
+ * Styles du pipeline commercial (nouvelle demande, liste, colonnes, détail).
+ * Volontairement sobre : peu de couleurs, pas d'alertes rouges.
+ */
+@reference '../../styles/index.css';
+
+/* ================= NOUVELLE DEMANDE ================= */
+.demande-form {
+  @apply mx-auto grid max-w-3xl gap-6;
+}
+
+.demande-card {
+  @apply grid gap-4 rounded-lg border bg-card p-5 shadow-xs;
+}
+
+.demande-card--disabled {
+  @apply opacity-60;
+}
+
+.demande-card__title {
+  @apply flex items-center gap-3 text-base font-semibold;
+}
+
+.demande-card__step {
+  @apply flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground;
+}
+
+.demande-search {
+  @apply w-full sm:w-full lg:w-full;
+}
+
+.demande-results {
+  @apply grid gap-1 rounded-md border p-1;
+}
+
+.demande-results__hint {
+  @apply px-2 py-1.5 text-sm text-muted-foreground;
+}
+
+.demande-client {
+  @apply flex items-center justify-between gap-3 rounded-md px-3 py-2 text-start;
+}
+
+.demande-client--option {
+  @apply w-full cursor-pointer transition-colors hover:bg-accent;
+}
+
+.demande-client--selected {
+  @apply border bg-muted/40;
+}
+
+.demande-client__body {
+  @apply flex min-w-0 items-center gap-3;
+}
+
+.demande-client__name {
+  @apply flex items-center gap-2 font-medium;
+}
+
+.demande-client__meta {
+  @apply mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground;
+}
+
+.demande-client__meta span {
+  @apply inline-flex items-center gap-1;
+}
+
+.demande-client__meta svg {
+  @apply size-3.5;
+}
+
+.demande-newclient {
+  @apply flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground;
+}
+
+.demande-fields {
+  @apply grid gap-5;
+}
+
+.demande-product-option {
+  @apply flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm transition-colors hover:bg-accent;
+}
+
+.demande-products {
+  @apply grid gap-2;
+}
+
+.demande-products__row {
+  @apply grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_5rem_auto] items-center gap-2 rounded-md border px-3 py-1.5 text-sm;
+}
+
+.demande-products__qty {
+  @apply h-8;
+}
+
+.demande-form__footer {
+  @apply flex justify-end border-t pt-4;
+}
+
+/* confirmation après création */
+.demande-done {
+  @apply mx-auto mt-12 flex max-w-md flex-col items-center gap-3 text-center;
+}
+
+.demande-done__icon {
+  @apply size-12 text-emerald-600;
+}
+
+.demande-done__title {
+  @apply text-xl font-semibold;
+}
+
+.demande-done__text {
+  @apply text-sm text-muted-foreground;
+}
+
+.demande-done__actions {
+  @apply mt-3 flex gap-2;
+}
+
+/* ================= BADGES ================= */
+/* couleurs douces : on distingue les étapes sans créer d'alerte */
+.demande-stage {
+  @apply border-transparent bg-slate-100 font-medium text-slate-700;
+}
+.demande-stage--recu { @apply bg-sky-100 text-sky-800; }
+.demande-stage--en_cours,
+.demande-stage--devis_fournisseur { @apply bg-indigo-50 text-indigo-800; }
+.demande-stage--devis_envoye { @apply bg-violet-50 text-violet-800; }
+.demande-stage--bon_commande,
+.demande-stage--attente_paiement,
+.demande-stage--paiement_partiel { @apply bg-amber-50 text-amber-800; }
+.demande-stage--paiement_recu,
+.demande-stage--cloture { @apply bg-emerald-50 text-emerald-800; }
+.demande-stage--perdu { @apply bg-slate-100 text-slate-500; }
+
+/* pastille "à relancer" : grise, discrète */
+.demande-stale {
+  @apply inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground;
+}
+.demande-stale__dot {
+  @apply size-2 rounded-full bg-amber-400;
+}
+
+/* ================= PIPELINE : BARRE D'OUTILS ================= */
+.pipeline-toolbar {
+  @apply mb-5 flex flex-wrap items-center gap-3;
+}
+.pipeline-toolbar__search {
+  @apply ms-auto;
+}
+.pipeline-segment {
+  @apply inline-flex rounded-lg border bg-muted/40 p-0.5;
+}
+.pipeline-segment__btn {
+  @apply inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground;
+}
+.pipeline-segment__btn svg {
+  @apply size-4;
+}
+.pipeline-segment__btn.is-active {
+  @apply bg-background text-foreground shadow-xs;
+}
+
+/* ================= À FAIRE AUJOURD'HUI ================= */
+.pipeline-today {
+  @apply mb-5 rounded-lg border bg-card p-4;
+}
+.pipeline-today__title {
+  @apply mb-2 flex items-center gap-2 text-sm font-semibold;
+}
+.pipeline-today__title svg {
+  @apply size-4 text-muted-foreground;
+}
+.pipeline-today__list {
+  @apply grid gap-1;
+}
+.pipeline-today__item {
+  @apply flex flex-wrap items-baseline justify-between gap-x-4 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent;
+}
+.pipeline-today__action {
+  @apply font-medium;
+}
+.pipeline-today__meta {
+  @apply text-xs text-muted-foreground;
+}
+.pipeline-today__more {
+  @apply mt-1 px-2 text-xs text-muted-foreground;
+}
+
+/* demandes du site sans responsable : même style discret que "À faire aujourd'hui" */
+.pipeline-inbox__row {
+  @apply flex items-center gap-2;
+}
+.pipeline-inbox__row .pipeline-today__item {
+  @apply min-w-0 flex-1;
+}
+
+/* petite mention "client à rattacher" sur les cartes et dans le détail */
+.demande-unlinked {
+  @apply inline-flex w-fit items-center rounded-full border border-dashed px-2 py-0.5 text-[11px] font-medium text-muted-foreground;
+}
+.demande-link__hint {
+  @apply text-xs text-muted-foreground;
+}
+
+/* ================= COLONNES ================= */
+.pipeline-board {
+  @apply grid gap-4 md:grid-cols-2 xl:grid-cols-4;
+}
+.pipeline-column {
+  @apply flex min-h-40 flex-col rounded-lg bg-muted/40 p-2 transition-colors;
+}
+.pipeline-column.is-over {
+  @apply bg-accent ring-2 ring-primary/30;
+}
+.pipeline-column__header {
+  @apply flex items-center justify-between px-2 py-1.5 text-sm font-semibold;
+}
+.pipeline-column__count {
+  @apply text-xs font-normal text-muted-foreground;
+}
+.pipeline-column__body {
+  @apply grid content-start gap-2;
+}
+.pipeline-column__empty {
+  @apply px-2 py-6 text-center text-xs text-muted-foreground;
+}
+.pipeline-card {
+  @apply grid cursor-pointer gap-1 rounded-md border bg-card p-3 text-sm shadow-xs transition-shadow hover:shadow-sm;
+}
+.pipeline-card__top {
+  @apply flex items-center gap-2;
+}
+.pipeline-card__number {
+  @apply text-xs text-muted-foreground;
+}
+.pipeline-card__move {
+  @apply ms-auto flex size-6 cursor-pointer items-center justify-center rounded text-muted-foreground opacity-0 transition hover:bg-accent hover:text-foreground;
+}
+.pipeline-card:hover .pipeline-card__move,
+.pipeline-card__move:focus-visible {
+  @apply opacity-100;
+}
+.pipeline-card__move svg {
+  @apply size-3.5;
+}
+.pipeline-card__client {
+  @apply font-medium;
+}
+.pipeline-card__company,
+.pipeline-card__stage {
+  @apply text-xs text-muted-foreground;
+}
+.pipeline-card__stage {
+  @apply italic;
+}
+.pipeline-card__next {
+  @apply mt-1 flex items-center gap-1.5 text-xs;
+}
+.pipeline-card__next svg {
+  @apply size-3.5 shrink-0 text-muted-foreground;
+}
+.pipeline-card__footer {
+  @apply mt-1 flex items-center justify-between text-xs text-muted-foreground;
+}
+.pipeline-card__owner {
+  @apply flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-foreground;
+}
+
+/* ================= DÉTAIL ================= */
+.demande-back {
+  @apply mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground;
+}
+.demande-back svg {
+  @apply size-4;
+}
+.demande-path {
+  @apply mb-6 flex gap-1 overflow-x-auto pb-1;
+}
+.demande-path__step {
+  @apply flex min-w-28 flex-1 flex-col items-center gap-1 text-center text-xs text-muted-foreground;
+}
+.demande-path__dot {
+  @apply flex size-7 items-center justify-center rounded-full border bg-background text-xs font-semibold;
+}
+.demande-path__dot svg {
+  @apply size-3.5;
+}
+.demande-path__step.is-done .demande-path__dot {
+  @apply border-emerald-500 bg-emerald-50 text-emerald-700;
+}
+.demande-path__step.is-current {
+  @apply font-semibold text-foreground;
+}
+.demande-path__step.is-current .demande-path__dot {
+  @apply border-primary bg-primary text-primary-foreground;
+}
+.demande-lost {
+  @apply mb-6 rounded-md border bg-muted/50 px-4 py-3 text-sm;
+}
+.demande-detail {
+  @apply grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+.demande-detail__main,
+.demande-detail__side {
+  @apply grid content-start gap-6;
+}
+.demande-lines {
+  @apply w-full text-sm;
+}
+.demande-lines th {
+  @apply border-b pb-2 text-start text-xs font-medium text-muted-foreground;
+}
+.demande-lines td {
+  @apply border-b py-2 align-top;
+}
+.demande-description {
+  @apply whitespace-pre-line rounded-md bg-muted/40 px-3 py-2 text-sm;
+}
+.demande-contact {
+  @apply inline-flex items-center gap-2 text-muted-foreground hover:text-foreground;
+}
+.demande-contact svg {
+  @apply size-4;
+}
+.demande-history {
+  @apply grid gap-4 border-s ps-4;
+}
+.demande-history__item {
+  @apply relative;
+}
+.demande-history__dot {
+  @apply absolute -start-[1.3rem] top-1.5 size-2.5 rounded-full border-2 border-background bg-primary;
+}

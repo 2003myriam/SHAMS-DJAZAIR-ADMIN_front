@@ -1,0 +1,350 @@
+/*
+ * Styles des interventions (formulaire, détail). Mêmes principes que le pipeline :
+ * sobre, peu de couleurs, pas d'alertes rouges. Les blocs réutilisent les classes demande-* (Demandes.css).
+ */
+@reference '../../styles/index.css';
+
+/* demande liée (ouverture depuis le pipeline) */
+.intervention-linked {
+  @apply inline-flex w-fit items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1 text-sm text-muted-foreground;
+}
+.intervention-linked svg {
+  @apply size-4;
+}
+.intervention-linked a {
+  @apply font-medium text-foreground hover:underline;
+}
+
+/* pastille de couleur d'une catégorie */
+.intervention-dot {
+  @apply me-2 inline-block size-2.5 shrink-0 rounded-full;
+}
+
+.intervention-hint {
+  @apply text-xs text-muted-foreground;
+}
+.intervention-hint--error {
+  @apply text-destructive;
+}
+
+/* durées en un clic */
+.intervention-durations {
+  @apply -mt-2 flex flex-wrap items-center gap-2;
+}
+.intervention-chip {
+  @apply inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+}
+.intervention-chip--check {
+  @apply select-none;
+}
+
+/* choix des ingénieurs : libre / pris */
+.intervention-engineers {
+  @apply grid gap-2 sm:grid-cols-2;
+}
+.intervention-engineer {
+  @apply flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-start text-sm transition-colors hover:bg-accent;
+}
+.intervention-engineer.is-selected {
+  @apply border-primary bg-primary/5;
+}
+.intervention-engineer__name {
+  @apply min-w-0 flex-1 truncate font-medium;
+}
+.intervention-engineer__state {
+  @apply shrink-0 text-xs text-emerald-700;
+}
+.intervention-engineer.is-busy .intervention-engineer__state {
+  @apply text-amber-700;
+}
+
+/* créneau déjà pris : encadré calme (ambre, pas rouge) */
+.intervention-conflict {
+  @apply flex gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200;
+}
+.intervention-conflict > svg {
+  @apply mt-0.5 size-4 shrink-0;
+}
+.intervention-conflict p + p {
+  @apply mt-1;
+}
+
+.intervention-urgent {
+  @apply flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 text-sm;
+}
+.intervention-urgent > span {
+  @apply grid gap-0.5;
+}
+
+.intervention-done__icon--pending {
+  @apply text-amber-600;
+}
+
+/* ================= DÉTAIL ================= */
+.intervention-status {
+  @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium;
+}
+.intervention-status--en_attente_validation,
+.intervention-status--a_reprogrammer {
+  @apply border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200;
+}
+.intervention-status--planifiee {
+  @apply border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200;
+}
+.intervention-status--en_cours {
+  @apply border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-200;
+}
+.intervention-status--accomplie {
+  @apply border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200;
+}
+.intervention-status--annulee {
+  @apply bg-muted text-muted-foreground;
+}
+
+.intervention-urgent-badge {
+  @apply inline-flex items-center rounded-full border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground;
+}
+
+.intervention-info {
+  @apply grid gap-3 text-sm;
+}
+.intervention-info__row {
+  @apply flex items-start gap-2;
+}
+.intervention-info__row > svg {
+  @apply mt-0.5 size-4 shrink-0 text-muted-foreground;
+}
+
+.intervention-context {
+  @apply whitespace-pre-line text-sm;
+}
+
+.intervention-notice {
+  @apply rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground;
+}
+
+/* ===== Liste des interventions à venir ===== */
+.intervention-scope {
+  @apply mb-4 flex gap-2;
+}
+.intervention-section-title {
+  @apply mt-6 mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide;
+}
+.intervention-empty {
+  @apply rounded-md bg-muted px-4 py-4 text-sm text-muted-foreground;
+}
+.intervention-list {
+  @apply grid gap-3 md:grid-cols-2 xl:grid-cols-3;
+}
+.intervention-card {
+  @apply flex flex-col gap-1.5 rounded-lg border border-l-4 bg-card p-4 transition-colors hover:bg-accent;
+}
+.intervention-card__top {
+  @apply flex flex-wrap items-center gap-2;
+}
+.intervention-card__number {
+  @apply text-sm font-semibold;
+}
+.intervention-card__title {
+  @apply text-sm font-medium;
+}
+.intervention-card__line {
+  @apply flex items-center gap-1.5 text-xs text-muted-foreground;
+}
+.intervention-card__line svg {
+  @apply size-3.5 shrink-0;
+}
+
+/* ===== Calendrier ===== */
+.cal-toolbar {
+  @apply mb-3 flex flex-wrap items-center justify-between gap-3;
+}
+.cal-nav {
+  @apply flex items-center gap-2;
+}
+.cal-title {
+  @apply ml-2 text-lg font-semibold first-letter:uppercase;
+}
+.cal-views {
+  @apply flex gap-1;
+}
+.cal-filters {
+  @apply mb-4 flex flex-wrap items-center gap-2;
+}
+.cal-filter {
+  @apply w-52;
+}
+.cal-grid {
+  @apply grid grid-cols-7 overflow-hidden rounded-lg border;
+}
+.cal-grid__head {
+  @apply border-b bg-muted px-2 py-1.5 text-center text-xs font-semibold text-muted-foreground;
+}
+.cal-cell {
+  @apply flex min-h-28 min-w-0 flex-col gap-1 border-r border-b p-1.5;
+}
+.cal-cell:nth-child(7n + 7) {
+  @apply border-r-0;
+}
+.cal-grid--week .cal-cell {
+  @apply min-h-72;
+}
+.cal-cell--outside {
+  @apply bg-muted/40;
+}
+.cal-cell--outside .cal-cell__day {
+  @apply text-muted-foreground;
+}
+.cal-cell__top {
+  @apply flex items-center justify-between;
+}
+.cal-cell__day {
+  @apply rounded px-1.5 text-xs font-medium hover:bg-accent;
+}
+.cal-cell--today .cal-cell__day {
+  @apply bg-primary text-primary-foreground;
+}
+.cal-cell__add {
+  @apply rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100;
+}
+.cal-cell:hover .cal-cell__add {
+  @apply opacity-100;
+}
+.cal-cell__add svg {
+  @apply size-3.5;
+}
+.cal-cell__items {
+  @apply flex min-w-0 flex-col gap-1;
+}
+.cal-chip {
+  @apply flex min-w-0 items-center gap-1 rounded border-l-4 px-1.5 py-0.5 text-[0.7rem] leading-tight;
+  border-left-color: var(--chip);
+  background: color-mix(in srgb, var(--chip) 14%, transparent);
+}
+.cal-chip:hover {
+  background: color-mix(in srgb, var(--chip) 26%, transparent);
+}
+/* suite d'une intervention sur plusieurs jours : bandeau continu */
+.cal-chip--cont {
+  @apply -ml-1.5 rounded-l-none border-l-0 pl-2;
+}
+.cal-chip--more {
+  @apply -mr-1.5 rounded-r-none;
+}
+.cal-chip--en_attente_validation {
+  @apply border border-l-4 border-dashed;
+  border-color: var(--chip);
+}
+.cal-chip--a_reprogrammer {
+  @apply opacity-60;
+}
+.cal-chip--annulee {
+  @apply line-through opacity-50;
+}
+.cal-chip__time {
+  @apply shrink-0 font-semibold tabular-nums;
+}
+.cal-chip__text {
+  @apply truncate;
+}
+.cal-chip__urgent {
+  @apply inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[0.6rem] font-bold text-white;
+}
+.cal-chip__done {
+  @apply shrink-0 font-bold text-emerald-600;
+}
+.cal-more {
+  @apply px-1.5 text-left text-[0.7rem] text-muted-foreground hover:underline;
+}
+.cal-day {
+  @apply grid gap-3 md:grid-cols-2;
+}
+.cal-link {
+  @apply font-medium text-foreground underline;
+}
+.cal-legend {
+  @apply mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground;
+}
+.cal-legend__item {
+  @apply inline-flex items-center gap-1.5;
+}
+.cal-legend__dashed {
+  @apply inline-block h-3 w-5 rounded border border-dashed border-muted-foreground;
+}
+/* ===== Suivi : boutons de l'ingénieur ===== */
+.intervention-actions {
+  @apply flex flex-wrap items-center gap-2;
+}
+.intervention-upload {
+  @apply flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+}
+.intervention-upload svg {
+  @apply size-4;
+}
+.intervention-files {
+  @apply mt-2 grid gap-1;
+}
+.intervention-files li {
+  @apply flex min-w-0 items-center gap-2 rounded-md border px-2 py-1.5 text-sm;
+}
+.intervention-files__remove {
+  @apply ml-auto shrink-0 text-muted-foreground hover:text-foreground;
+}
+.intervention-files__remove svg {
+  @apply size-4;
+}
+/* ===== À traiter ===== */
+.intervention-late-badge {
+  @apply rounded-full bg-amber-100 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200;
+}
+.suivi-section {
+  @apply mb-2;
+}
+.suivi-row {
+  @apply flex flex-wrap items-center gap-3 rounded-lg border border-l-4 bg-card p-3;
+}
+.suivi-row__main {
+  @apply flex min-w-0 flex-1 flex-col gap-1 hover:opacity-80;
+}
+.suivi-row__top {
+  @apply flex flex-wrap items-center gap-2;
+}
+.suivi-row__actions {
+  @apply flex shrink-0 items-center gap-2;
+}
+/* ===== Téléphone (ingénieur sur le terrain) ===== */
+/* fenêtres (Accomplie, Reporter, Reprogrammer…) : défilent au lieu de sortir de l'écran */
+.intervention-dialog {
+  @apply max-h-[90dvh] overflow-y-auto;
+}
+@media (max-width: 640px) {
+  .cal-filter {
+    @apply w-full;
+  }
+  .cal-title {
+    @apply ml-0 text-base;
+  }
+  .cal-grid__head {
+    @apply px-0.5 text-[0.65rem];
+  }
+  .cal-cell {
+    @apply min-h-20 p-0.5;
+  }
+  .cal-chip__text {
+    @apply hidden;
+  }
+  /* boutons d'action : pleine largeur, faciles à toucher */
+  .intervention-actions > button,
+  .intervention-actions > a,
+  .suivi-row__actions,
+  .suivi-row__actions > * {
+    @apply w-full;
+  }
+  .intervention-actions > button,
+  .suivi-row__actions > * {
+    @apply h-11 justify-center;
+  }
+  .intervention-upload {
+    @apply py-6;
+  }
+}
