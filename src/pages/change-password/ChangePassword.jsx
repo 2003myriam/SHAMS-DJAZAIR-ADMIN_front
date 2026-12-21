@@ -3,6 +3,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -39,6 +40,11 @@ export function ChangePassword() {
           },
         }
       )
+      // nouveau jeton : l'ancien (créé avec le mot de passe temporaire) n'est plus accepté
+      if (response.data.token) {
+        localStorage.setItem('token', response.data.token)
+        useAuthStore.getState().auth.setAccessToken(response.data.token)
+      }
       toast.success(response.data.message || 'Mot de passe modifié avec succès.')
       // mot de passe changé : accès au dashboard
       navigate('/', { replace: true })

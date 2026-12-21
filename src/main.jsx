@@ -8,11 +8,34 @@ import App from './App'
 // Styles globaux
 import './styles/index.css'
 
+// Jeton de connexion ajouté à toutes les requêtes vers NOTRE API (et seulement elle) :
+// certaines routes publiques (ex : liste des produits) donnent plus d'informations à l'équipe.
+const API_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+axios.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token')
+  const url = String(config.url || '')
+  const toOurApi = API_URL && (url === API_URL || url.startsWith(API_URL + '/'))
+  if (token && toOurApi && !config.headers?.Authorization) {
+    config.headers = config.headers || {}
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
 // Session expirée pendant qu'on travaille (le serveur répond 401) : retour à la connexion,
 // puis retour automatique à la même page (?redirect=). Avant, la page affichait seulement des erreurs.
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
+    // mot de passe temporaire pas encore remplacé : le serveur refuse tout le reste (403)
+    if (
+      error.response?.status === 403 &&
+      String(error.response.data?.message || '').includes('mot de passe temporaire') &&
+      !window.location.pathname.startsWith('/change-password')
+    ) {
+      window.location.assign('/change-password')
+      return Promise.reject(error)
+    }
     const onSignIn = window.location.pathname.startsWith('/sign-in')
     const isLogin = String(error.config?.url || '').includes('/login')
     if (error.response?.status === 401 && localStorage.getItem('token') && !onSignIn && !isLogin) {
