@@ -117,7 +117,7 @@ function EntrepriseFiche() {
                 <Button asChild>
                   <Link to={`/demandes/nouvelle?company=${company._id}`}>
                     <Plus />
-                    Nouvelle demande
+                    Ajouter une demande
                   </Link>
                 </Button>
               )}

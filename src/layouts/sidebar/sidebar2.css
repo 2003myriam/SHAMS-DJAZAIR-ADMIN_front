@@ -1,5 +1,5 @@
 /*
- * Styles de la sidebar de texte (Sidebar2) : recherche, liens, élément actif, état fermé.
+ * Styles de la sidebar de texte (Sidebar2) : liens, élément actif, état fermé.
  */
 /* Couleurs : variables --sidebar-* de src/styles/theme.css (changent automatiquement en mode sombre) */
 
@@ -128,69 +128,6 @@
   height: 22px;
   border-radius: 0 3px 3px 0;
   background: var(--yellow);
-}
-
-/* ---------- Barre de recherche ---------- */
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav) {
-  margin: 0 0 16px;
-}
-
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav) > ul {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  background: var(--background);
-  border: 1px solid var(--input);
-  border-radius: 10px;
-  padding: 0 12px;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav):focus-within > ul {
-  border-color: var(--sidebar-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sidebar-primary) 15%, transparent);
-}
-
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav) > ul > svg {
-  flex: 0 0 auto;
-  font-size: 17px;
-  color: var(--sidebar-foreground);
-  opacity: 0.55;
-}
-
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav) .ps-menuitem-root {
-  flex: 1 1 auto;
-  position: static;
-}
-
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav) .ps-menu-button {
-  width: 100% !important;
-  min-height: 40px !important;
-  padding: 0 !important;
-  background: transparent !important;
-  cursor: text;
-}
-
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav) .ps-menu-button:hover {
-  background: transparent !important;
-  transform: none;
-}
-
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav) input {
-  width: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 14px;
-  color: var(--sidebar-foreground);
-  font-family: inherit;
-}
-
-.app-sidebar2 .ps-menu-root:not(.app-sidebar2__nav) input::placeholder {
-  color: var(--muted-foreground);
 }
 
 /* ---------- Bouton de réduction (collé à l'extrémité, centré verticalement) ---------- */

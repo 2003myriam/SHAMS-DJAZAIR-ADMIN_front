@@ -103,7 +103,7 @@ function ClientFiche() {
                 <Button asChild>
                   <Link to={`/demandes/nouvelle?client=${client._id}`}>
                     <Plus />
-                    Nouvelle demande
+                    Ajouter une demande
                   </Link>
                 </Button>
               )}

@@ -91,7 +91,7 @@ export function Dashboard() {
           <div className="myday-shortcuts">
             <Button variant="outline" size="sm" onClick={() => openSearch(true)}><Search /> Rechercher <kbd className="myday-kbd">Ctrl K</kbd></Button>
             {canCreateDemande && role !== 'engineer' && (
-              <Button variant="outline" size="sm" asChild><Link to="/demandes/nouvelle"><FilePlus2 /> Nouvelle demande</Link></Button>
+              <Button variant="outline" size="sm" asChild><Link to="/demandes/nouvelle"><FilePlus2 /> Ajouter une demande</Link></Button>
             )}
             {canPlan && <Button size="sm" asChild><Link to="/interventions/nouvelle"><CalendarPlus /> Planifier</Link></Button>}
           </div>

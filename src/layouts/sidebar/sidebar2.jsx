@@ -1,10 +1,8 @@
-// Sidebar de texte (Sidebar2) : recherche + liens de la section choisie dans Sidebar1.
-import { useState } from 'react'
-import { Search } from 'lucide-react'
+// Sidebar de texte (Sidebar2) : liens de la section choisie dans Sidebar1.
 import { Menu, MenuItem, Sidebar } from 'react-pro-sidebar'
 import { Link, useLocation } from 'react-router-dom'
 import { useSidebar } from '@/components/ui/sidebar'
-import { canSeeItem, findActiveItem, MENU_ITEMS2 } from '@/layouts/data/sidebar-data'
+import { findActiveItem, sidebarItems } from '@/layouts/data/sidebar-data'
 import { useAuthStore } from '@/stores/auth-store'
 import './sidebar2.css'
 
@@ -14,15 +12,13 @@ export function Sidebar2({ selected, commandesCount, devisCount, auditsCount, to
   // ouverture / fermeture gérées par le SidebarProvider
   // (bouton du header, Ctrl+B)
   const { open, openMobile, isMobile, setOpenMobile } = useSidebar()
-  const [search, setSearch] = useState('')
 
   const active = findActiveItem(pathname)?.key
   const isOpen = isMobile ? openMobile : open
 
   const role = useAuthStore((s) => s.auth.user?.role)
-  const items = MENU_ITEMS2.filter((item) => item.parent === selected && canSeeItem(item, role)).filter(
-    (item) => item.label.toLowerCase().includes(search.toLowerCase())
-  )
+  // (la recherche se fait avec la barre du header / Ctrl+K)
+  const items = sidebarItems(selected, role)
 
   return (
     <Sidebar
@@ -31,19 +27,6 @@ export function Sidebar2({ selected, commandesCount, devisCount, auditsCount, to
       collapsedWidth='0px'
       width='220px'
     >
-      {/* barre de recherche */}
-      <Menu>
-        <Search size={17} />
-        <MenuItem>
-          <input
-            type='text'
-            placeholder='Rechercher...'
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </MenuItem>
-      </Menu>
-
       {/* le sidebar */}
       <Menu className='app-sidebar2__nav'>
         {items.map((item) => (

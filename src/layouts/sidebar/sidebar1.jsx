@@ -3,7 +3,8 @@
 import { Menu, MenuItem, Sidebar } from 'react-pro-sidebar'
 import logo from '@/assets/logo.png'
 import { useSidebar } from '@/components/ui/sidebar'
-import { MENU_ITEMS, sectionHasItems } from '@/layouts/data/sidebar-data'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { MENU_ITEMS, findActiveItem, firstPageOf, sectionHasItems } from '@/layouts/data/sidebar-data'
 import { usePermission } from '@/hooks/usePermission'
 import { useAuthStore } from '@/stores/auth-store'
 import './sidebar1.css'
@@ -14,6 +15,8 @@ export function Sidebar1({ selected, setSelected, totalCommandes, todoCount }) {
   // la section Employés n'est visible que pour ceux qui peuvent créer un employé (admin)
   const canCreateEmployee = usePermission('employees', 'create')
   const role = useAuthStore((s) => s.auth.user?.role)
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   // + une section sans aucun lien autorisé pour ce rôle n'est pas affichée
   const menuItems = MENU_ITEMS.filter(
     (item) => (item.key !== 'Employees' || canCreateEmployee) && sectionHasItems(item.key, role)
@@ -21,6 +24,10 @@ export function Sidebar1({ selected, setSelected, totalCommandes, todoCount }) {
 
   const handleSelect = (key) => {
     setSelected(key)
+    // ouvre la première page de la section (ex : Produits → Tous les produits),
+    // sauf si on est déjà sur une page de cette section
+    const first = firstPageOf(key, role)
+    if (first && findActiveItem(pathname)?.parent !== key) navigate(first)
     // ouvre Sidebar2 si elle était fermée
     if (isMobile) setOpenMobile(true)
     else setOpen(true)

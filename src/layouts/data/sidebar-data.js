@@ -33,11 +33,15 @@ export const MENU_ITEMS2 = [
   {key: 'Orders', label: 'Toutes les commandes',parent: 'Orders',path: '/commande',},
   // les demandes de devis du site arrivent dans le pipeline (l'ancienne page /devis redirige vers /demandes)
   {key: 'audit', label: "Demande d'audit",parent: 'Orders',path: '/audits',},
+  // page ouverte par les boutons « Ajouter une demande » : pas dans le menu, seulement dans Ctrl+K
+  {key: 'NewDemande', label: 'Ajouter une demande',parent: 'Orders',path: '/demandes/nouvelle', permission: ['devis', 'create'], hideInSidebar: true,},
   // PARENT interventions des ingénieurs
   // permission : lien affiché seulement si le rôle a ce droit
-  {key: 'InterventionsCalendar', label: 'Calendrier',parent: 'Interventions',path: '/interventions/calendrier', permission: ['interventions', 'read'],},
-  {key: 'InterventionsToDo', label: 'À traiter',parent: 'Interventions',path: '/interventions/a-traiter', permission: ['interventions', 'read'],},
   {key: 'MyInterventions', label: 'Interventions à venir',parent: 'Interventions',path: '/interventions', permission: ['interventions', 'read'],},
+  {key: 'InterventionsToDo', label: 'À traiter',parent: 'Interventions',path: '/interventions/a-traiter', permission: ['interventions', 'read'],},
+  {key: 'InterventionsCalendar', label: 'Calendrier',parent: 'Interventions',path: '/interventions/calendrier', permission: ['interventions', 'read'],},
+  // pages ouvertes par les boutons « Planifier une intervention » : pas dans le menu, seulement dans Ctrl+K
+  {key: 'NewIntervention', label: 'Planifier une intervention',parent: 'Interventions',path: '/interventions/nouvelle', permission: ['interventions', 'create'], hideInSidebar: true,},
   // PARENT clients (inscrits sur le site + clients commerciaux + prospects)
   {key: 'Clients', label: 'Clients du site',parent: 'Customers',path: '/clients',},
   {key: 'CommercialClients', label: 'Clients commerciaux',parent: 'Customers',path: '/clients-commerciaux',},
@@ -60,15 +64,24 @@ export const MENU_ITEMS2 = [
 // Un lien avec "permission: [ressource, action]" n'est affiché que si le rôle a ce droit
 export const canSeeItem = (item, role) => !item.permission || hasPermission(role, item.permission[0], item.permission[1])
 
+// Liens affichés dans Sidebar2 pour ce rôle (sans ceux marqués hideInSidebar, gardés pour Ctrl+K)
+export const sidebarItems = (sectionKey, role) =>
+  MENU_ITEMS2.filter((item) => item.parent === sectionKey && !item.hideInSidebar && canSeeItem(item, role))
+
+// Première page d'une section (ouverte au clic sur son icône)
+export const firstPageOf = (sectionKey, role) => sidebarItems(sectionKey, role)[0]?.path
+
 // Une section n'est affichée que si elle contient au moins un lien visible
 export const sectionHasItems = (sectionKey, role) =>
-  MENU_ITEMS2.some((item) => item.parent === sectionKey && canSeeItem(item, role))
+  sidebarItems(sectionKey, role).length > 0
 
 // Retourne le lien correspondant à l'URL actuelle (le plus précis)
 export function findActiveItem(pathname) {
   return MENU_ITEMS2.filter(
     (item) =>
+      !item.hideInSidebar &&
+      (
       item.path === pathname ||
-      (item.path !== '/' && pathname.startsWith(item.path + '/'))
+      (item.path !== '/' && pathname.startsWith(item.path + '/')))
   ).sort((a, b) => b.path.length - a.path.length)[0]
 }

@@ -209,7 +209,7 @@ function Demandes() {
               <Button asChild>
                 <Link to="/demandes/nouvelle">
                   <Plus />
-                  Nouvelle demande
+                  Ajouter une demande
                 </Link>
               </Button>
             </div>
