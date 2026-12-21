@@ -2,11 +2,10 @@
 // La même page sert pour les deux : type = "subcontractor" ou "useful_address".
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { Pencil, Plus, SearchIcon, Trash2, X } from 'lucide-react'
+import { Download, Pencil, Plus, SearchIcon, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -18,8 +17,9 @@ import Pagination from '@mui/material/Pagination'
 import '../products/Produits.css'
 import '@/styles/list-page.css'
 import '../clients/Clients.css'
-import { ContactSheet } from './components/ContactSheet'
-import { CONTACT_TEXT } from './contactTypes'
+import { DirectorySheet } from './components/DirectorySheet'
+import { SpecialtyBadges } from './components/SpecialtyBadges'
+import { CONTACT_TEXT, exportDirectory } from './contactTypes'
 import { usePermission } from '@/hooks/usePermission'
 
 function Contacts({ type }) {
@@ -30,6 +30,7 @@ function Contacts({ type }) {
     const canCreate = usePermission("suppliers", "create")
     const canUpdate = usePermission("suppliers", "update")
     const canDelete = usePermission("suppliers", "delete")
+    const canExport = usePermission("suppliers", "read")
 
     const text = CONTACT_TEXT[type]
 
@@ -69,7 +70,7 @@ function Contacts({ type }) {
             })
             setContacts(response.data.data || [])
             if (response.data.pagination) setPagination(response.data.pagination)
-        } catch (error) {
+        } catch {
             toast.error(`Impossible de récupérer les ${text.title.toLowerCase()}.`)
         }
     }
@@ -86,7 +87,7 @@ function Contacts({ type }) {
             toast.success("Supprimé.")
             setDeleteDialogOpen(false)
             getContacts(pagination.currentPage)
-        } catch (error) {
+        } catch {
             toast.error("Impossible de supprimer.")
         }
     }
@@ -106,6 +107,12 @@ function Contacts({ type }) {
                         <p className="produits__subtitle">{text.subtitle}</p>
                     </div>
                     <div className="produits__toolbar">
+                        {canExport && (
+                            <Button variant="outline" onClick={() => exportDirectory(type, search.trim() ? { search: search.trim() } : {})}>
+                                <Download />
+                                Exporter
+                            </Button>
+                        )}
                         {canCreate && (
                             <Button
                                 onClick={() => {
@@ -120,7 +127,7 @@ function Contacts({ type }) {
                     </div>
                 </div>
 
-                {/* Recherche par nom */}
+                {/* Recherche : nom, personne à contacter, activité, téléphone, email */}
                 <div className="devis__toolbar">
                     <div className="produits__search">
                         <SearchIcon className="produits__search-icon" />
@@ -175,9 +182,7 @@ function Contacts({ type }) {
                                             {c.name}
                                         </div>
                                     </TableCell>
-                                    <TableCell>
-                                        {c.activity ? <Badge variant="secondary">{c.activity}</Badge> : '-'}
-                                    </TableCell>
+                                    <TableCell><SpecialtyBadges list={c.specialties} /></TableCell>
                                     <TableCell>{c.contactPerson || '-'}</TableCell>
                                     <TableCell>{c.phone || '-'}</TableCell>
                                     <TableCell>{c.email || '-'}</TableCell>
@@ -231,11 +236,11 @@ function Contacts({ type }) {
             </Main>
 
             {/* Panneau latéral (ajout / modification) */}
-            <ContactSheet
+            <DirectorySheet
                 open={sheetOpen}
                 onOpenChange={setSheetOpen}
-                type={type}
-                contact={currentContact}
+                kind={type}
+                item={currentContact}
                 onSave={() => getContacts(currentContact ? pagination.currentPage : 1)}
             />
 
