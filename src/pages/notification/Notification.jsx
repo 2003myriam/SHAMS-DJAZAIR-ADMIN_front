@@ -19,7 +19,7 @@ import { Header } from "@/layouts/header"
 import { Main } from "@/layouts/main"
 import Pagination from "@mui/material/Pagination"
 import { useUnreadRefresh } from "@/context/NotificationsContext"
-import "../devis/Devis.css"
+import '@/styles/list-page.css'
 import "./Notification.css"
 
 // Le backend protège toutes les routes /notification (verifyToken) : on envoie le token à chaque appel

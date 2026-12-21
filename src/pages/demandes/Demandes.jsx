@@ -26,7 +26,7 @@ import { useDebounced } from './useDebounced'
 import { StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import '../products/Produits.css'
-import '../devis/Devis.css'
+import '@/styles/list-page.css'
 import '../clients/Clients.css'
 import './Demandes.css'
 

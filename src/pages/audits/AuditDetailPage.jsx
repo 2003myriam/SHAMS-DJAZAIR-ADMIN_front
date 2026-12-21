@@ -22,7 +22,7 @@ import { Main } from '@/layouts/main'
 import { Button } from '@/components/ui/button'
 import { usePermission } from '@/hooks/usePermission'
 import AuditSuivi from './components/AuditSuivi'
-import DeleteConfirmation from '../devis/components/DeleteConfirmation'
+import DeleteConfirmation from './components/DeleteConfirmation'
 import {
     AUDIT_OBJECTIVES,
     AUDIT_STATUS,

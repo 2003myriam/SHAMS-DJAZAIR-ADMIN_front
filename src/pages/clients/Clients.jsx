@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { Download } from 'lucide-react'
-import '../devis/Devis.css'
+import '@/styles/list-page.css'
 import './Clients.css'
 import { usePermission } from '@/hooks/usePermission'
 
