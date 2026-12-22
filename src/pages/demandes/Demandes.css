@@ -374,3 +374,32 @@
 .pricing-alert--error {
   @apply grid border-destructive/40 bg-destructive/5 text-destructive;
 }
+
+/* ===== Consultation fournisseurs (étape 1b) ===== */
+.offers-table td { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.offer-row { display: flex; align-items: center; gap: 0.5rem; }
+.offer-row__pick {
+  display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem;
+  border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.35rem 0.6rem;
+  text-align: start; font-size: 0.875rem; background: transparent; cursor: pointer;
+}
+.offer-row__pick:hover { background: var(--muted); }
+.offer-row__pick:disabled { cursor: wait; opacity: 0.7; }
+.offer-row.is-selected .offer-row__pick { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 8%, transparent); }
+.offer-row__radio {
+  display: inline-grid; place-items: center; width: 1rem; height: 1rem; flex-shrink: 0;
+  border: 1px solid var(--muted-foreground); border-radius: 999px;
+}
+.offer-row.is-selected .offer-row__radio { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.offer-row__radio svg { width: 0.7rem; height: 0.7rem; }
+.offer-row__best {
+  border-radius: 999px; padding: 0 0.45rem; font-size: 0.7rem; font-weight: 600;
+  background: #dcfce7; color: #166534;
+}
+.dark .offer-row__best { background: #14532d; color: #bbf7d0; }
+.offer-history { display: grid; gap: 0.15rem; margin-top: 0.4rem; font-size: 0.75rem; color: var(--muted-foreground); }
+.offer-history__title { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 500; }
+.offer-history__title svg { width: 0.8rem; height: 0.8rem; }
+.offer-history__item { padding-inline-start: 1.1rem; }
+.purchase-group td { background: var(--muted); }
+.import-preview td { padding-top: 0.2rem; padding-bottom: 0.2rem; }

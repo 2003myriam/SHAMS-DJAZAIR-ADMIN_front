@@ -1,10 +1,12 @@
 // Calcul du coût de revient d'un achat en devise.
 //   /calcul-import          : liste des calculs enregistrés
 //   /calcul-import/nouveau  : nouveau calcul ;  /calcul-import/:id : calcul enregistré (modifiable)
+//   /calcul-import/nouveau?demande=<id> : lancé depuis une demande (articles repris) ; le coût de revient en DA
+//   de chaque article devient l'offre du fournisseur sur la ligne de la demande (la marge s'ajoute dans le chiffrage).
 // prix fournisseur (devise) × quantité + transport + TVA étrangère + frais libres, × taux de change saisi pour cet achat
 // = coût réel en DA, réparti sur les articles (valeur, quantité ou poids). Même calcul que le serveur (purchaseMath).
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
@@ -82,7 +84,7 @@ export function CalculImportList() {
 // ------------------------------------------------------------
 // Éditeur
 // ------------------------------------------------------------
-const emptyLine = () => ({ designation: '', reference: '', quantity: '1', unitPrice: '', unitWeight: '' })
+const emptyLine = () => ({ designation: '', reference: '', quantity: '1', unitPrice: '', unitWeight: '', demandeLineId: null })
 const blank = () => ({
   title: '', party: null, date: todayDZ(), currency: 'EUR', rate: '', vat: '0', vatOnTransport: false, method: 'valeur',
   transport: '', transportInDZD: false, fees: [{ label: 'Douane', amount: '', inDZD: true }], lines: [emptyLine()], note: '',
@@ -93,8 +95,9 @@ const fromDoc = (d) => ({
   currency: d.currency, rate: formatRateMicro(d.rateMicro), vat: toInputPercent(d.vatBp), vatOnTransport: d.vatOnTransport, method: d.method,
   transport: d.transport.amount ? toInputDA(d.transport.amount) : '', transportInDZD: d.transport.inDZD,
   fees: d.fees.map((f) => ({ label: f.label, amount: toInputDA(f.amount), inDZD: f.inDZD })),
-  lines: d.lines.map((l) => ({ designation: l.designation, reference: l.reference || '', quantity: String(l.quantity).replace('.', ','), unitPrice: toInputDA(l.unitPrice), unitWeight: l.unitWeight == null ? '' : String(l.unitWeight).replace('.', ',') })),
+  lines: d.lines.map((l) => ({ designation: l.designation, reference: l.reference || '', quantity: String(l.quantity).replace('.', ','), unitPrice: toInputDA(l.unitPrice), unitWeight: l.unitWeight == null ? '' : String(l.unitWeight).replace('.', ','), demandeLineId: l.demandeLineId || null })),
   note: d.note || '',
+  demande: d.demandeId ? { _id: d.demandeId._id || d.demandeId, number: d.demandeId.number || '' } : null,
 })
 
 // lecture du formulaire -> { error } ou { input } (montants en centimes, taux × 1 000 000)
@@ -124,7 +127,7 @@ const readForm = (f) => {
     const unitWeight = parseQuantity(l.unitWeight)
     if (Number.isNaN(unitWeight)) return { error: `Poids invalide (article ${i + 1}).` }
     if (f.method === 'poids' && !unitWeight) return { error: `Indiquez le poids de l'article ${i + 1}.` }
-    lines.push({ designation: l.designation.trim(), reference: l.reference.trim(), quantity, unitPrice, unitWeight })
+    lines.push({ designation: l.designation.trim(), reference: l.reference.trim(), quantity, unitPrice, unitWeight, demandeLineId: l.demandeLineId || null })
   }
   if (!lines.length) return { error: 'Ajoutez au moins un article.' }
   if (f.method === 'valeur' && lines.every((l) => l.unitPrice === 0)) return { error: 'Répartition à la valeur impossible : tous les prix sont nuls.' }
@@ -140,6 +143,26 @@ export function CalculImportEditor() {
   const [form, setForm] = useState(isNew ? blank() : null)
   const [doc, setDoc] = useState(null)
   const [sending, setSending] = useState(false)
+  const [params] = useSearchParams()
+  const fromDemande = isNew ? params.get('demande') : null
+
+  // lancé depuis une demande : on reprend ses articles (prix en devise à saisir)
+  useEffect(() => {
+    if (!fromDemande) return
+    axios.get(`${API}/demandes/${fromDemande}`, { headers: authHeaders() })
+      .then((res) => {
+        const d = res.data.data
+        setForm((f) => ({
+          ...f,
+          title: f.title || `Demande ${d.number}`,
+          demande: { _id: d._id, number: d.number },
+          lines: d.products.length
+            ? d.products.map((p) => ({ ...emptyLine(), designation: p.productTitle, reference: p.productReference === '-' ? '' : p.productReference, quantity: String(p.quantity).replace('.', ','), demandeLineId: p._id }))
+            : f.lines,
+        }))
+      })
+      .catch((error) => toast.error(errorMessage(error, 'Demande introuvable.')))
+  }, [fromDemande])
 
   useEffect(() => {
     if (isNew) return
@@ -161,10 +184,12 @@ export function CalculImportEditor() {
     if (form.title.trim().length < 2) return toast.error('Donnez un nom à ce calcul.')
     if (!/^[A-Za-z]{3}$/.test(form.currency)) return toast.error('Devise : 3 lettres (EUR, USD, CNY...).')
     if (read.error) return toast.error(read.error)
+    if (form.demande && !form.party) return toast.error('Choisissez le fournisseur : ses prix seront proposés sur la demande.')
     setSending(true)
     const body = {
       title: form.title, party: form.party ? { kind: form.party.kind, id: form.party.id } : null, date: form.date,
       currency: form.currency, ...read.input, note: form.note, expectedTotalDA: result.totalDA,
+      ...(form.demande ? { demandeId: form.demande._id } : {}),
     }
     try {
       const res = isNew
@@ -172,7 +197,7 @@ export function CalculImportEditor() {
         : await axios.put(`${API}/import-costs/${id}`, body, { headers: authHeaders() })
       toast.success(res.data.message)
       if (isNew) navigate(`/calcul-import/${res.data.data._id}`, { replace: true })
-      else { setDoc(res.data.data) }
+      else { setDoc((d) => ({ ...res.data.data, createdBy: d?.createdBy, demandeId: d?.demandeId })) }
     } catch (error) {
       toast.error(errorMessage(error, "Impossible d'enregistrer le calcul."))
     } finally {
@@ -201,14 +226,22 @@ export function CalculImportEditor() {
             {!isNew && <p className="produits__subtitle">Créé par {doc.createdBy?.firstName} {doc.createdBy?.lastName}, modifié le {formatDate(doc.updatedAt)}</p>}
           </div>
           <div className="flex gap-2">
+            {form.demande && !isNew && <Button asChild variant="outline"><Link to={`/demandes/${form.demande._id}`}>Retour à la demande</Link></Button>}
             {!isNew && canDelete && <Button variant="outline" onClick={remove}><Trash2 /> Supprimer</Button>}
             {canSave && <Button onClick={save} disabled={sending}>{sending ? 'Enregistrement...' : 'Enregistrer'}</Button>}
           </div>
         </div>
 
+        {form.demande && (
+          <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100">
+            Relié à la demande <Link className="font-medium underline" to={`/demandes/${form.demande._id}`}>{form.demande.number || 'ouvrir'}</Link> :
+            à l'enregistrement, le coût de revient en DA de chaque article devient l'offre de ce fournisseur sur la demande.
+            La majoration s'ajoute ensuite dans le chiffrage.
+          </div>
+        )}
         <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-3">
           <Field id="ic-title" label="Nom du calcul"><Input id="ic-title" maxLength={150} value={form.title} onChange={(e) => set('title')(e.target.value)} placeholder="Ex : commande KUKA mars" /></Field>
-          <PartyPicker value={form.party} onChange={set('party')} label="Fournisseur (facultatif)" />
+          <PartyPicker value={form.party} onChange={set('party')} label={form.demande ? 'Fournisseur' : 'Fournisseur (facultatif)'} />
           <Field id="ic-date" label="Date de l'achat"><Input id="ic-date" type="date" value={form.date} onChange={(e) => set('date')(e.target.value)} /></Field>
           <Field id="ic-cur" label="Devise"><Input id="ic-cur" maxLength={3} value={form.currency} onChange={(e) => set('currency')(e.target.value.toUpperCase())} /></Field>
           <Field id="ic-rate" label={`Taux de change (DA pour 1 ${cur})`} hint="Le taux réellement appliqué pour cet achat (6 décimales au plus).">

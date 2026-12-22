@@ -25,6 +25,7 @@ import { LinkClientCard } from './components/LinkClientCard'
 import { PricingCard } from './components/PricingCard'
 import { ProformasCard } from './components/ProformasCard'
 import { InvoicesCard } from './components/InvoicesCard'
+import { PURCHASE_STAGES, PurchasesCard, SupplierOffersCard } from './components/SupplierOffers'
 import { InvoiceDialog } from '../factures/InvoiceDialog'
 import '../products/Produits.css'
 import '../clients/Clients.css'
@@ -282,7 +283,9 @@ function DemandeDetail() {
             {/* chiffrage et proformas : rôles qui modifient les demandes (les ingénieurs ne voient aucun montant) */}
             {(canUpdate || canReadInvoices) && !editing && (
               <>
+                {canUpdate && <SupplierOffersCard demande={demande} onChanged={reload} />}
                 {canUpdate && <PricingCard key={demande.updatedAt} demande={demande} onSaved={load} />}
+                {canUpdate && PURCHASE_STAGES.includes(demande.stage) && <PurchasesCard demande={demande} />}
                 <ProformasCard demande={demande} onChanged={reload} invoices={invoices} />
                 {canReadInvoices && <InvoicesCard invoices={invoices} onOpen={setOpenInvoice} />}
               </>
