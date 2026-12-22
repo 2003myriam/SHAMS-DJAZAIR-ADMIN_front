@@ -1,0 +1,309 @@
+// Calcul du coût de revient d'un achat en devise.
+//   /calcul-import          : liste des calculs enregistrés
+//   /calcul-import/nouveau  : nouveau calcul ;  /calcul-import/:id : calcul enregistré (modifiable)
+// prix fournisseur (devise) × quantité + transport + TVA étrangère + frais libres, × taux de change saisi pour cet achat
+// = coût réel en DA, réparti sur les articles (valeur, quantité ou poids). Même calcul que le serveur (purchaseMath).
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import axios from 'axios'
+import { toast } from 'sonner'
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { Header } from '@/layouts/header'
+import { Main } from '@/layouts/main'
+import { usePermission } from '@/hooks/usePermission'
+import { formatDA, parseDA, parsePercent, toInputDA, toInputPercent } from '@/lib/money'
+import { computeLandedCost, formatRateMicro, parseQuantity, parseRate } from '@/lib/purchaseMath'
+import { API, authHeaders, formatDate } from '../demandes/pipeline'
+import { useDebounced } from '../demandes/useDebounced'
+import { todayDZ } from '../factures/invoiceLabels'
+import { ALLOCATION_METHODS } from './financeLabels'
+import { Field, PartyPicker, SelectField, errorMessage } from './common'
+import '../products/Produits.css'
+import '../demandes/Demandes.css'
+import '../factures/Factures.css'
+
+// ------------------------------------------------------------
+// Liste
+// ------------------------------------------------------------
+export function CalculImportList() {
+  const canCreate = usePermission('importCosts', 'create')
+  const [search, setSearch] = useState('')
+  const debounced = useDebounced(search, 300)
+  const [rows, setRows] = useState(null)
+  useEffect(() => {
+    axios.get(`${API}/import-costs`, { headers: authHeaders(), params: debounced.trim() ? { search: debounced.trim() } : {} })
+      .then((res) => setRows(res.data.data))
+      .catch((error) => toast.error(errorMessage(error, 'Impossible de charger les calculs.')))
+  }, [debounced])
+  const navigate = useNavigate()
+  return (
+    <>
+      <Header />
+      <Main>
+        <div className="produits__top">
+          <div>
+            <h1 className="produits__title">Calcul de coût d'import</h1>
+            <p className="produits__subtitle">Prix en devise + transport + TVA étrangère + frais, au taux de change de l'achat : le coût réel en DA de chaque article.</p>
+          </div>
+          {canCreate && <Button asChild><Link to="/calcul-import/nouveau"><Plus /> Nouveau calcul</Link></Button>}
+        </div>
+        <div className="invoice-filters mb-4">
+          <Input className="max-w-xs" placeholder="N°, nom, fournisseur, article..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        {!rows ? <p className="text-sm text-muted-foreground">Chargement...</p> : rows.length === 0 ? <p className="produits__empty">Aucun calcul.</p> : (
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="demande-lines money-table">
+              <thead><tr><th className="ps-3">N°</th><th>Nom</th><th>Fournisseur</th><th>Date</th><th>Devise</th><th className="text-end">Taux</th><th className="text-end pe-3">Coût total (DA)</th></tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r._id} className="invoice-row" onClick={() => navigate(`/calcul-import/${r._id}`)}>
+                    <td className="ps-3 font-medium whitespace-nowrap">{r.number}</td>
+                    <td>{r.title}<span className="block text-xs text-muted-foreground">{r.lineCount} article(s)</span></td>
+                    <td>{r.party?.name || '—'}</td>
+                    <td className="whitespace-nowrap">{formatDate(r.date)}</td>
+                    <td>{r.currency}</td>
+                    <td className="text-end whitespace-nowrap">{formatRateMicro(r.rateMicro)}</td>
+                    <td className="pe-3 text-end whitespace-nowrap font-medium">{formatDA(r.result.totalDA)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Main>
+    </>
+  )
+}
+
+// ------------------------------------------------------------
+// Éditeur
+// ------------------------------------------------------------
+const emptyLine = () => ({ designation: '', reference: '', quantity: '1', unitPrice: '', unitWeight: '' })
+const blank = () => ({
+  title: '', party: null, date: todayDZ(), currency: 'EUR', rate: '', vat: '0', vatOnTransport: false, method: 'valeur',
+  transport: '', transportInDZD: false, fees: [{ label: 'Douane', amount: '', inDZD: true }], lines: [emptyLine()], note: '',
+})
+const fromDoc = (d) => ({
+  title: d.title, party: d.party ? { kind: d.party.kind, id: d.party.id, name: d.party.name } : null,
+  date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date(d.date)),
+  currency: d.currency, rate: formatRateMicro(d.rateMicro), vat: toInputPercent(d.vatBp), vatOnTransport: d.vatOnTransport, method: d.method,
+  transport: d.transport.amount ? toInputDA(d.transport.amount) : '', transportInDZD: d.transport.inDZD,
+  fees: d.fees.map((f) => ({ label: f.label, amount: toInputDA(f.amount), inDZD: f.inDZD })),
+  lines: d.lines.map((l) => ({ designation: l.designation, reference: l.reference || '', quantity: String(l.quantity).replace('.', ','), unitPrice: toInputDA(l.unitPrice), unitWeight: l.unitWeight == null ? '' : String(l.unitWeight).replace('.', ',') })),
+  note: d.note || '',
+})
+
+// lecture du formulaire -> { error } ou { input } (montants en centimes, taux × 1 000 000)
+const readForm = (f) => {
+  const rateMicro = parseRate(f.rate)
+  if (rateMicro === null) return { error: 'Indiquez le taux de change.' }
+  if (Number.isNaN(rateMicro) || rateMicro <= 0) return { error: 'Taux de change invalide (6 décimales au plus).' }
+  const vatBp = parsePercent(f.vat || '0')
+  if (Number.isNaN(vatBp) || vatBp < 0 || vatBp > 10000) return { error: 'TVA du fournisseur invalide.' }
+  const transport = parseDA(f.transport) ?? 0
+  if (Number.isNaN(transport)) return { error: 'Transport invalide.' }
+  const fees = []
+  for (const [i, x] of f.fees.entries()) {
+    const amount = parseDA(x.amount)
+    if (amount === null && !x.label.trim()) continue
+    if (amount === null || Number.isNaN(amount)) return { error: `Montant invalide (frais ${i + 1}).` }
+    if (!x.label.trim()) return { error: `Nommez le frais ${i + 1}.` }
+    fees.push({ label: x.label.trim(), amount, inDZD: x.inDZD })
+  }
+  const lines = []
+  for (const [i, l] of f.lines.entries()) {
+    if (!l.designation.trim()) return { error: `Désignation manquante (article ${i + 1}).` }
+    const quantity = parseQuantity(l.quantity)
+    if (!quantity || Number.isNaN(quantity)) return { error: `Quantité invalide (article ${i + 1}).` }
+    const unitPrice = parseDA(l.unitPrice)
+    if (unitPrice === null || Number.isNaN(unitPrice)) return { error: `Prix invalide (article ${i + 1}).` }
+    const unitWeight = parseQuantity(l.unitWeight)
+    if (Number.isNaN(unitWeight)) return { error: `Poids invalide (article ${i + 1}).` }
+    if (f.method === 'poids' && !unitWeight) return { error: `Indiquez le poids de l'article ${i + 1}.` }
+    lines.push({ designation: l.designation.trim(), reference: l.reference.trim(), quantity, unitPrice, unitWeight })
+  }
+  if (!lines.length) return { error: 'Ajoutez au moins un article.' }
+  if (f.method === 'valeur' && lines.every((l) => l.unitPrice === 0)) return { error: 'Répartition à la valeur impossible : tous les prix sont nuls.' }
+  return { input: { rateMicro, vatBp, vatOnTransport: f.vatOnTransport, method: f.method, transport: { amount: transport, inDZD: f.transportInDZD }, fees, lines } }
+}
+
+export function CalculImportEditor() {
+  const { id } = useParams()
+  const isNew = !id || id === 'nouveau'
+  const navigate = useNavigate()
+  const canSave = usePermission('importCosts', isNew ? 'create' : 'update')
+  const canDelete = usePermission('importCosts', 'delete')
+  const [form, setForm] = useState(isNew ? blank() : null)
+  const [doc, setDoc] = useState(null)
+  const [sending, setSending] = useState(false)
+
+  useEffect(() => {
+    if (isNew) return
+    axios.get(`${API}/import-costs/${id}`, { headers: authHeaders() })
+      .then((res) => { setDoc(res.data.data); setForm(fromDoc(res.data.data)) })
+      .catch((error) => toast.error(errorMessage(error, 'Calcul introuvable.')))
+  }, [id, isNew])
+
+  const read = useMemo(() => (form ? readForm(form) : null), [form])
+  const result = useMemo(() => (read?.input ? computeLandedCost(read.input) : null), [read])
+
+  if (!form) return (<><Header /><Main><p className="text-sm text-muted-foreground">Chargement...</p></Main></>)
+  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
+  const setLine = (i, k) => (e) => setForm((f) => ({ ...f, lines: f.lines.map((l, j) => (j === i ? { ...l, [k]: e.target.value } : l)) }))
+  const setFee = (i, k, v) => setForm((f) => ({ ...f, fees: f.fees.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }))
+  const cur = (form.currency || 'devise').toUpperCase()
+
+  const save = async () => {
+    if (form.title.trim().length < 2) return toast.error('Donnez un nom à ce calcul.')
+    if (!/^[A-Za-z]{3}$/.test(form.currency)) return toast.error('Devise : 3 lettres (EUR, USD, CNY...).')
+    if (read.error) return toast.error(read.error)
+    setSending(true)
+    const body = {
+      title: form.title, party: form.party ? { kind: form.party.kind, id: form.party.id } : null, date: form.date,
+      currency: form.currency, ...read.input, note: form.note, expectedTotalDA: result.totalDA,
+    }
+    try {
+      const res = isNew
+        ? await axios.post(`${API}/import-costs`, body, { headers: authHeaders() })
+        : await axios.put(`${API}/import-costs/${id}`, body, { headers: authHeaders() })
+      toast.success(res.data.message)
+      if (isNew) navigate(`/calcul-import/${res.data.data._id}`, { replace: true })
+      else { setDoc(res.data.data) }
+    } catch (error) {
+      toast.error(errorMessage(error, "Impossible d'enregistrer le calcul."))
+    } finally {
+      setSending(false)
+    }
+  }
+  const remove = async () => {
+    if (!window.confirm(`Supprimer le calcul ${doc.number} ?`)) return
+    try {
+      const res = await axios.delete(`${API}/import-costs/${id}`, { headers: authHeaders() })
+      toast.success(res.data.message)
+      navigate('/calcul-import')
+    } catch (error) {
+      toast.error(errorMessage(error, 'Suppression impossible.'))
+    }
+  }
+
+  return (
+    <>
+      <Header />
+      <Main>
+        <div className="produits__top">
+          <div>
+            <Button asChild variant="ghost" size="sm" className="mb-1 -ms-2"><Link to="/calcul-import"><ArrowLeft /> Calculs</Link></Button>
+            <h1 className="produits__title">{isNew ? 'Nouveau calcul de coût d\'import' : `${doc.number} — ${doc.title}`}</h1>
+            {!isNew && <p className="produits__subtitle">Créé par {doc.createdBy?.firstName} {doc.createdBy?.lastName}, modifié le {formatDate(doc.updatedAt)}</p>}
+          </div>
+          <div className="flex gap-2">
+            {!isNew && canDelete && <Button variant="outline" onClick={remove}><Trash2 /> Supprimer</Button>}
+            {canSave && <Button onClick={save} disabled={sending}>{sending ? 'Enregistrement...' : 'Enregistrer'}</Button>}
+          </div>
+        </div>
+
+        <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-3">
+          <Field id="ic-title" label="Nom du calcul"><Input id="ic-title" maxLength={150} value={form.title} onChange={(e) => set('title')(e.target.value)} placeholder="Ex : commande KUKA mars" /></Field>
+          <PartyPicker value={form.party} onChange={set('party')} label="Fournisseur (facultatif)" />
+          <Field id="ic-date" label="Date de l'achat"><Input id="ic-date" type="date" value={form.date} onChange={(e) => set('date')(e.target.value)} /></Field>
+          <Field id="ic-cur" label="Devise"><Input id="ic-cur" maxLength={3} value={form.currency} onChange={(e) => set('currency')(e.target.value.toUpperCase())} /></Field>
+          <Field id="ic-rate" label={`Taux de change (DA pour 1 ${cur})`} hint="Le taux réellement appliqué pour cet achat (6 décimales au plus).">
+            <Input id="ic-rate" inputMode="decimal" value={form.rate} onChange={(e) => set('rate')(e.target.value)} placeholder="145,3726" />
+          </Field>
+          <SelectField id="ic-method" label="Répartir les frais" value={form.method} onChange={set('method')} options={ALLOCATION_METHODS} />
+          <Field id="ic-transport" label="Transport">
+            <div className="flex items-center gap-2">
+              <Input id="ic-transport" inputMode="decimal" value={form.transport} onChange={(e) => set('transport')(e.target.value)} placeholder="0,00" />
+              <CurrencyToggle inDZD={form.transportInDZD} cur={cur} onChange={set('transportInDZD')} />
+            </div>
+          </Field>
+          <Field id="ic-vat" label="TVA du fournisseur étranger (%)" hint="Ex : 20 %. 0 si facture hors taxe.">
+            <Input id="ic-vat" inputMode="decimal" value={form.vat} onChange={(e) => set('vat')(e.target.value)} />
+          </Field>
+          <div className="flex items-center gap-2 self-end pb-2 text-sm">
+            <Switch id="ic-vat-transport" checked={form.vatOnTransport} onCheckedChange={set('vatOnTransport')} />
+            <Label htmlFor="ic-vat-transport">TVA aussi sur le transport</Label>
+          </div>
+        </div>
+
+        <section className="mt-4 grid gap-2 rounded-lg border bg-card p-4">
+          <h2 className="text-sm font-semibold">Frais (douane, transit, banque...)</h2>
+          {form.fees.map((x, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <Input className="w-56" maxLength={100} value={x.label} placeholder="Nom du frais" onChange={(e) => setFee(i, 'label', e.target.value)} />
+              <Input className="w-40" inputMode="decimal" value={x.amount} placeholder="0,00" onChange={(e) => setFee(i, 'amount', e.target.value)} />
+              <CurrencyToggle inDZD={x.inDZD} cur={cur} onChange={(v) => setFee(i, 'inDZD', v)} />
+              <Button variant="ghost" size="icon" title="Retirer" onClick={() => setForm((f) => ({ ...f, fees: f.fees.filter((_, j) => j !== i) }))}><Trash2 /></Button>
+            </div>
+          ))}
+          {form.fees.length < 20 && <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setForm((f) => ({ ...f, fees: [...f.fees, { label: '', amount: '', inDZD: true }] }))}><Plus /> Ajouter un frais</Button>}
+        </section>
+
+        <section className="mt-4 overflow-x-auto rounded-lg border bg-card">
+          <table className="demande-lines money-table">
+            <thead>
+              <tr>
+                <th className="ps-3">Désignation</th><th>Réf.</th><th className="text-end">Qté</th><th className="text-end">Prix unitaire ({cur})</th>
+                <th className="text-end">Poids unit. (kg)</th><th className="text-end">Total {cur}</th><th className="text-end">En DA</th>
+                <th className="text-end">Part des frais</th><th className="text-end">Coût total (DA)</th><th className="text-end pe-3">Coût unitaire (DA)</th><th />
+              </tr>
+            </thead>
+            <tbody>
+              {form.lines.map((l, i) => {
+                const r = result?.lines[i]
+                return (
+                  <tr key={i}>
+                    <td className="ps-3"><Input className="h-8 min-w-48" value={l.designation} maxLength={300} onChange={setLine(i, 'designation')} /></td>
+                    <td><Input className="h-8 w-24" value={l.reference} maxLength={100} onChange={setLine(i, 'reference')} /></td>
+                    <td><Input className="h-8 w-20 text-end" inputMode="decimal" value={l.quantity} onChange={setLine(i, 'quantity')} /></td>
+                    <td><Input className="h-8 w-28 text-end" inputMode="decimal" value={l.unitPrice} onChange={setLine(i, 'unitPrice')} /></td>
+                    <td><Input className="h-8 w-24 text-end" inputMode="decimal" value={l.unitWeight} onChange={setLine(i, 'unitWeight')} /></td>
+                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.foreignTotal) : '—'}</td>
+                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.goodsDA) : '—'}</td>
+                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.shareDA) : '—'}</td>
+                    <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.landedDA) : '—'}</td>
+                    <td className="pe-3 text-end whitespace-nowrap font-semibold">{r ? formatDA(r.unitLandedDA) : '—'}</td>
+                    <td>{form.lines.length > 1 && <Button variant="ghost" size="icon" title="Retirer" onClick={() => setForm((f) => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }))}><Trash2 /></Button>}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <div className="p-3">
+            <Button variant="outline" size="sm" onClick={() => setForm((f) => ({ ...f, lines: [...f.lines, emptyLine()] }))}><Plus /> Ajouter un article</Button>
+          </div>
+        </section>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <Field id="ic-note" label="Note (facultatif)"><Input id="ic-note" maxLength={500} value={form.note} onChange={(e) => set('note')(e.target.value)} /></Field>
+          <div className="rounded-lg border bg-card p-4">
+            {!result ? <p className="text-sm text-muted-foreground">{read?.error}</p> : (
+              <dl className="pricing-summary__totals invoice-totals">
+                <dt>Marchandises</dt><dd>{formatDA(result.goodsForeign)} {cur} = {formatDA(result.goodsDA)} DA</dd>
+                <dt>Transport</dt><dd>{formatDA(result.transportDA)} DA</dd>
+                <dt>TVA du fournisseur</dt><dd>{formatDA(result.vatDA)} DA</dd>
+                {result.feesDA.map((v, i) => <Fragment key={i}><dt>{read.input.fees[i].label}</dt><dd>{formatDA(v)} DA</dd></Fragment>)}
+                <dt>Total des frais</dt><dd>{formatDA(result.costsDA)} DA</dd>
+                <dt className="is-strong">Coût de revient total</dt><dd className="is-strong">{formatDA(result.totalDA)} DA</dd>
+              </dl>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">Chaque montant en devise est converti une seule fois, arrondi au centime. La répartition des frais tombe juste : la somme des articles = le total.</p>
+          </div>
+        </div>
+      </Main>
+    </>
+  )
+}
+
+function CurrencyToggle({ inDZD, cur, onChange }) {
+  return (
+    <div className="inline-flex shrink-0 overflow-hidden rounded-md border text-xs">
+      <button type="button" className={`px-2 py-1.5 ${!inDZD ? 'bg-primary text-primary-foreground' : ''}`} onClick={() => onChange(false)}>{cur}</button>
+      <button type="button" className={`px-2 py-1.5 ${inDZD ? 'bg-primary text-primary-foreground' : ''}`} onClick={() => onChange(true)}>DA</button>
+    </div>
+  )
+}

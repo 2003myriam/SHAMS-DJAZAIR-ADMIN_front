@@ -18,6 +18,10 @@ const permissions = {
     invoices: ["read", "create", "update"],
     payments: ["read", "create", "update"],
     creditNotes: ["read", "create"],
+    treasury: ["read", "create", "update"],
+    expenses: ["read", "create", "update"],
+    supplierInvoices: ["read", "create", "update"],
+    importCosts: ["read", "create", "update", "delete"],
   },
 
   sales_manager: {
@@ -37,6 +41,11 @@ const permissions = {
     invoices: ["read", "create"],
     payments: [],
     creditNotes: ["read"],
+    // trésorerie, dépenses, fournisseurs : admin et comptable ; calcul d'import : pour chiffrer
+    treasury: [],
+    expenses: [],
+    supplierInvoices: [],
+    importCosts: ["read", "create", "update", "delete"],
   },
 
   sales: {
@@ -56,6 +65,11 @@ const permissions = {
     invoices: ["read", "create"],
     payments: [],
     creditNotes: ["read"],
+    // trésorerie, dépenses, fournisseurs : admin et comptable ; calcul d'import : pour chiffrer
+    treasury: [],
+    expenses: [],
+    supplierInvoices: [],
+    importCosts: ["read", "create", "update", "delete"],
   },
 
   engineer: {
@@ -74,6 +88,10 @@ const permissions = {
     invoices: [],
     payments: [],
     creditNotes: [],
+    treasury: [],
+    expenses: [],
+    supplierInvoices: [],
+    importCosts: [],
   },
 
   comptable: {
@@ -92,6 +110,10 @@ const permissions = {
     invoices: ["read", "create", "update"],
     payments: ["read", "create", "update"],
     creditNotes: ["read", "create"],
+    treasury: ["read", "create", "update"],
+    expenses: ["read", "create", "update"],
+    supplierInvoices: ["read", "create", "update"],
+    importCosts: ["read", "create", "update", "delete"],
   },
 
   customer: {
@@ -110,6 +132,10 @@ const permissions = {
     invoices: [],
     payments: [],
     creditNotes: [],
+    treasury: [],
+    expenses: [],
+    supplierInvoices: [],
+    importCosts: [],
   },
 };
 

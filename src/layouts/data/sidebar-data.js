@@ -46,6 +46,13 @@ export const MENU_ITEMS2 = [
   {key: 'NewIntervention', label: 'Planifier une intervention',parent: 'Interventions',path: '/interventions/nouvelle', permission: ['interventions', 'create'], hideInSidebar: true,},
   // PARENT finance : factures clients, reste à encaisser, retards
   {key: 'Invoices', label: 'Factures',parent: 'Finance',path: '/factures', permission: ['invoices', 'read'],},
+  // étape 3 : ce que les clients doivent / ce que nous devons, caisse + banque, dépenses, factures fournisseurs, coût d'import
+  {key: 'WhoOwes', label: 'Qui doit quoi',parent: 'Finance',path: '/qui-doit-quoi', permission: ['invoices', 'read'],},
+  {key: 'Treasury', label: 'Trésorerie',parent: 'Finance',path: '/tresorerie', permission: ['treasury', 'read'],},
+  {key: 'Expenses', label: 'Dépenses',parent: 'Finance',path: '/depenses', permission: ['expenses', 'read'],},
+  {key: 'SupplierInvoices', label: 'Fournisseurs à payer',parent: 'Finance',path: '/fournisseurs-a-payer', permission: ['supplierInvoices', 'read'],},
+  {key: 'ImportCosts', label: "Calcul de coût d'import",parent: 'Finance',path: '/calcul-import', permission: ['importCosts', 'read'],},
+  {key: 'NewImportCost', label: "Nouveau calcul d'import",parent: 'Finance',path: '/calcul-import/nouveau', permission: ['importCosts', 'create'], hideInSidebar: true,},
   // PARENT clients (inscrits sur le site + clients commerciaux + prospects)
   {key: 'Clients', label: 'Clients du site',parent: 'Customers',path: '/clients',},
   {key: 'CommercialClients', label: 'Clients commerciaux',parent: 'Customers',path: '/clients-commerciaux',},

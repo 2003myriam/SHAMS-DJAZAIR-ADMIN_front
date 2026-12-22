@@ -1,0 +1,10 @@
+/* Pages Finance : tableaux d'argent (colonnes espacées, en-têtes des montants alignés à droite) */
+@reference '../../styles/index.css';
+
+.money-table th,
+.money-table td {
+  @apply px-2;
+}
+.money-table th.text-end {
+  @apply text-end;
+}

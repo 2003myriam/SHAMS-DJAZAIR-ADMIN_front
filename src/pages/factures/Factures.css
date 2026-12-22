@@ -40,7 +40,7 @@
 .invoice-kpi {
   @apply grid gap-1 rounded-lg border bg-card p-4 shadow-xs;
 }
-.invoice-kpi span {
+.invoice-kpi > span {
   @apply text-xs text-muted-foreground;
 }
 .invoice-kpi strong {

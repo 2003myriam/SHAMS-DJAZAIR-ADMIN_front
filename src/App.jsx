@@ -39,6 +39,11 @@ import NouvelleIntervention from './pages/interventions/NouvelleIntervention'
 import InterventionDetail from './pages/interventions/InterventionDetail'
 import CompanySettings from './pages/parametres/CompanySettings'
 import Factures from './pages/factures/Factures'
+import Tresorerie from './pages/finance/Tresorerie'
+import Depenses from './pages/finance/Depenses'
+import FournisseursAPayer from './pages/finance/FournisseursAPayer'
+import QuiDoitQuoi from './pages/finance/QuiDoitQuoi'
+import { CalculImportEditor, CalculImportList } from './pages/finance/CalculImport'
 
 // /devis?search=email -> /demandes?search=email (anciens liens, favoris)
 function RedirectToPipeline() {
@@ -97,6 +102,12 @@ export default function App() {
             <Route path='/interventions/:id' element={<InterventionDetail />} />
             <Route path='/parametres/societe' element={<CompanySettings />} />
             <Route path='/factures' element={<Factures />} />
+            <Route path='/tresorerie' element={<Tresorerie />} />
+            <Route path='/depenses' element={<Depenses />} />
+            <Route path='/fournisseurs-a-payer' element={<FournisseursAPayer />} />
+            <Route path='/qui-doit-quoi' element={<QuiDoitQuoi />} />
+            <Route path='/calcul-import' element={<CalculImportList />} />
+            <Route path='/calcul-import/:id' element={<CalculImportEditor />} />
 
             {/* section Contacts : même page, le type change */}
             <Route path='/sous-traitants' element={<Contacts key='subcontractor' type='subcontractor' />} />

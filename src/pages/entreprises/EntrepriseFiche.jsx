@@ -11,6 +11,7 @@ import { usePermission } from '@/hooks/usePermission'
 import { API, authHeaders } from '../demandes/pipeline'
 import { DemandesSummary, DemandesTable } from '../demandes/components/DemandesTable'
 import { CommercialClientSheet } from '../clients-commerciaux/components/CommercialClientSheet'
+import { ClientAccount } from '../finance/ClientAccount'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import '../demandes/Demandes.css'
@@ -22,6 +23,8 @@ function EntrepriseFiche() {
   const canCreateDemande = usePermission('devis', 'create')
   const canCreateContact = usePermission('customers', 'create')
   const canPlanIntervention = usePermission('interventions', 'create')
+  // argent : factures, ce qu'elle doit, encaissements (commerciaux, admin, comptable)
+  const canReadInvoices = usePermission('invoices', 'read')
 
   const [company, setCompany] = useState(null)
   const [notFound, setNotFound] = useState(false)
@@ -135,6 +138,14 @@ function EntrepriseFiche() {
                   <DemandesSummary demandes={demandes} />
                 </div>
                 <DemandesTable demandes={demandes} showContact emptyText="Aucune demande pour cette entreprise." />
+              </section>
+            )}
+
+            {/* ===== Finances : factures, reste dû, ancienneté, encaissements ===== */}
+            {canReadInvoices && (
+              <section className="demande-card">
+                <h2 className="demande-card__title">Finances</h2>
+                <ClientAccount companyId={id} />
               </section>
             )}
 
