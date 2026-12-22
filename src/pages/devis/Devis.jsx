@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { FaEye } from "react-icons/fa";
@@ -16,18 +15,6 @@ import DeleteConfirmation from '@/pages/audits/components/DeleteConfirmation'
 import Pagination from '@mui/material/Pagination'
 import { DevisSheet } from './components/DevisSheet'
 import { usePermission } from '@/hooks/usePermission'
-
-// Libellés en français des statuts du modèle Devis
-const DEVIS_STATUS = {
-    nouveau: "Nouveau",
-    contacte: "Contacté",
-    en_attente: "En attente",
-    devis_envoye: "Devis envoyé",
-    accepte: "Accepté",
-    refuse: "Refusé",
-    annule: "Annulé",
-    termine: "Terminé",
-}
 
 function Devis() {
 
@@ -46,8 +33,6 @@ function Devis() {
     // recherche par email ou téléphone (pré-remplie depuis une notification)
     const [search, setSearch] = useState(searchParams.get('search') || '')
 
-    // filtre par statut : "all" (tous) ou une clé de DEVIS_STATUS
-    const [filter, setFilter] = useState("all")
     const [date, setDate] = useState("");
     // ==========================================
     // Panneau latéral (ajout / modification)
@@ -77,7 +62,7 @@ function Devis() {
     // Récupération des devis
     // ==========================================
 
-    const getDevis = async (status, page = 1) => {
+    const getDevis = async (page = 1) => {
         try {
             const token = localStorage.getItem("token");
             const response = await axios.get(
@@ -92,8 +77,6 @@ function Devis() {
                         date,
                         limit: pagination.devisPerPage,
                         search,
-                        // "all" : pas de filtre de statut
-                        ...(status === "all" ? {} : { status }),
                     }
                 }
             )
@@ -118,17 +101,8 @@ function Devis() {
     // Changement de page
     // ==========================================
 
-    // on garde le filtre de statut actif
     const PaginateDevisPage = (event, page) => {
-        getDevis(filter, page)
-    }
-
-    // ==========================================
-    // Changement du filtre de statut (retour à la page 1)
-    // ==========================================
-    const changeFilter = (value) => {
-        setFilter(value)
-        getDevis(value, 1)
+        getDevis(page)
     }
 
     // ==========================================
@@ -137,9 +111,9 @@ function Devis() {
 
     useEffect(() => {
 
-        getDevis(filter, 1)
+        getDevis(1)
 
-    }, [search, status, date])
+    }, [search, date])
 
     // faire défiler jusqu'au devis venant d'une notification
     useEffect(() => {
@@ -163,28 +137,6 @@ function Devis() {
         setSheetOpen(true)
     }
     // ==========================================
-    // Modifier le statut d'une demande
-    // ==========================================
-    const updateStatus = async (id, status) => {
-        try {
-            const token = localStorage.getItem("token");
-            await axios.patch(`${import.meta.env.VITE_API_URL}/request/${id}/status`,
-                { status },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    }
-                }
-            )
-            // on met à jour le statut dans la liste
-            setDevis((prev) => prev.map((d) => (d._id === id ? { ...d, status } : d)))
-            toast.success("Statut modifié.")
-        } catch (error) {
-            toast.error("Impossible de modifier le statut.")
-        }
-    }
-
-    // ==========================================
     // supprimer une  demande
     // ==========================================
     const handleDelete = async (id) => {
@@ -197,7 +149,7 @@ function Devis() {
                     }
                 }
             )
-            getDevis(filter, pagination.currentPage)
+            getDevis(pagination.currentPage)
             setDeleteDialogOpen(false)
         } catch (error) {
 
@@ -218,7 +170,7 @@ function Devis() {
                     </div>
                 </div>
 
-                {/* Barre d'outils : recherche à gauche, filtre + bouton à droite */}
+                {/* Barre d'outils : recherche à gauche, filtres à droite */}
                 <div className="devis__toolbar">
                     {/* Recherche par email ou téléphone */}
                     <div className="produits__search">
@@ -242,20 +194,6 @@ function Devis() {
                             </button>
                         )}
                     </div>
-                    {/* Filtre par statut */}
-                    <Select value={filter} onValueChange={changeFilter}>
-                        <SelectTrigger className="devis__status-filter">
-                            <SelectValue placeholder="Statut" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tous les statuts</SelectItem>
-                            {Object.entries(DEVIS_STATUS).map(([value, label]) => (
-                                <SelectItem key={value} value={value}>
-                                    <span className={`devis-status__dot devis-status--${value}`} />{label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
                     {/* Filtre par date */}
                     <div className="devis__date-filter">
                         <Input
@@ -292,7 +230,6 @@ function Devis() {
                                 <TableHead className="devis__center">Date de la demande</TableHead>
                                 <TableHead>Entreprise</TableHead>
                                 <TableHead className="devis__center">Detail de la demande</TableHead>
-                                <TableHead>Statut</TableHead>
                                 <TableHead className="produits__actions">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -300,7 +237,7 @@ function Devis() {
                             {/* Aucun produit */}
                             {devis.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={8} className="produits__empty">Aucune demande .</TableCell>
+                                    <TableCell colSpan={7} className="produits__empty">Aucune demande .</TableCell>
                                 </TableRow>
                             )}
                             {/* Devis affichage  */}
@@ -328,26 +265,6 @@ function Devis() {
                                     <TableCell>{d.company || "Aucune"}</TableCell>
                                     {/* Detail de la demande */}
                                     <TableCell className="devis__center devis__eye" onClick={() => openDetail(d)}><FaEye /></TableCell>
-                                    {/* Statut */}
-                                    <TableCell>
-                                        <Select
-                                            value={d.status}
-                                            onValueChange={(value) => updateStatus(d._id, value)}
-                                            disabled={!canUpdate}
-                                        >
-                                            <SelectTrigger size="sm" className={`devis-status devis-status--${d.status}`}>
-                                                <SelectValue placeholder="Statut" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {Object.entries(DEVIS_STATUS).map(([value, label]) => (
-                                                    <SelectItem key={value} value={value}>
-                                                        <span className={`devis-status__dot devis-status--${value}`} />{label}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </TableCell>
-
                                     {/* Actions */}
                                     <TableCell className="produits__actions">
                                         {/* ICONE MODIFIER  */}
@@ -389,7 +306,7 @@ function Devis() {
                     open={sheetOpen}
                     onOpenChange={setSheetOpen}
                     devis={currentDevis}
-                    onSave={() => getDevis(filter, currentDevis ? pagination.currentPage : 1)}
+                    onSave={() => getDevis(currentDevis ? pagination.currentPage : 1)}
                 />
                 <DeleteConfirmation
                     open={deleteDialogOpen}
