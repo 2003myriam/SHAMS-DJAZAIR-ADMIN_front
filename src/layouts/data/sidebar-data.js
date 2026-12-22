@@ -2,7 +2,7 @@
 // Pour ajouter un lien : l'ajouter dans MENU_ITEMS2 avec le bon "parent".
 import { LayoutDashboard } from 'lucide-react'
 import { AiOutlineProduct } from 'react-icons/ai'
-import { FiBriefcase, FiFileText, FiFolder, FiTool, FiUsers } from "react-icons/fi";
+import { FiBriefcase, FiFileText, FiFolder, FiSettings, FiTool, FiUsers } from "react-icons/fi";
 import { RiContactsBook2Line } from "react-icons/ri";
 import { FaRegBell } from "react-icons/fa";
 import { hasPermission } from '@/config/haspermission'
@@ -16,6 +16,7 @@ export const MENU_ITEMS = [
   { key: 'Contacts', label: 'Contacts', icon: RiContactsBook2Line },
   // { key: 'Documents', label: 'Documents', icon: FiFolder },
   { key: 'Employees', label: 'Employés', icon: FiBriefcase },
+  { key: 'Parametres', label: 'Paramètres', icon: FiSettings },
  
 ]
 
@@ -57,6 +58,8 @@ export const MENU_ITEMS2 = [
   // réservé aux rôles qui ont accès aux employés (l'admin) : sinon le menu menait à une page refusée
   {key: 'AllEmployees', label: 'Tous les employés',parent: 'Employees',path: '/employes', permission: ['employees', 'read'],},
   {key: 'AddEmployee', label: 'Ajouter un employé',parent: 'Employees',path: '/employes/ajouter', permission: ['employees', 'create'],},
+  // PARENT paramètres : coordonnées et identifiants fiscaux imprimés sur les proformas (admin)
+  {key: 'CompanySettings', label: 'Société et facturation',parent: 'Parametres',path: '/parametres/societe', permission: ['settings', 'update'],},
  
  
 ]

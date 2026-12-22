@@ -27,6 +27,7 @@ const EMPTY_FORM = {
     NIF: '',
     NIS: '',
     RC: '',
+    AI: '',
     activitySectorIds: [], // une entreprise peut avoir plusieurs secteurs
     isActive: true,
 }
@@ -50,6 +51,7 @@ const toForm = (company) =>
             NIF: company.NIF || '',
             NIS: company.NIS || '',
             RC: company.RC || '',
+            AI: company.AI || '',
             // les secteurs arrivent "populate" ({ _id, name }) -> on garde juste les id
             activitySectorIds: (company.activitySectorIds || []).map((sector) => sector._id || sector),
             isActive: company.isActive ?? true,
@@ -318,6 +320,16 @@ export function CompanySheet({ open, onOpenChange, company, onCompanyCreated }) 
                                 placeholder="Registre de commerce"
                                 value={form.RC}
                                 onChange={(e) => setForm({ ...form, RC: e.target.value })}
+                            />
+                        </div>
+
+                        <div className="produit-sheet__field">
+                            <Label htmlFor="company-ai">AI</Label>
+                            <Input
+                                id="company-ai"
+                                placeholder="Article d'imposition"
+                                value={form.AI}
+                                onChange={(e) => setForm({ ...form, AI: e.target.value })}
                             />
                         </div>
                     </section>

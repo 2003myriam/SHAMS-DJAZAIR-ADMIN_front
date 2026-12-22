@@ -81,16 +81,21 @@ export const formatDate = (date) =>
 export const clientName = (demande) => demande.clientId?.fullName || demande.contact?.name || 'Client à rattacher'
 export const companyName = (demande) => demande.clientId?.companyId?.name || demande.contact?.company || ''
 
-// produits du formulaire -> données envoyées au backend (lignes vides retirées, quantité >= 1)
+// produits du formulaire -> données envoyées au backend (lignes vides retirées, quantité > 0)
+// _id : une ligne existante garde son chiffrage (prix, description, unité) côté serveur
 export const productsPayload = (products) =>
   products
     .filter((p) => p.productId || p.productReference?.trim() || p.productTitle?.trim())
-    .map(({ productId, productReference, productTitle, quantity }) => ({
-      productId,
-      productReference,
-      productTitle,
-      quantity: Math.max(1, Number(quantity) || 1),
-    }))
+    .map(({ _id, productId, productReference, productTitle, quantity }) => {
+      const q = Number(String(quantity).replace(',', '.'))
+      return {
+        _id,
+        productId,
+        productReference,
+        productTitle,
+        quantity: Number.isFinite(q) && q > 0 ? q : 1,
+      }
+    })
 
 // en-têtes d'authentification pour axios
 export const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` })

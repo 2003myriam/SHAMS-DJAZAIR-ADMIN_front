@@ -22,6 +22,8 @@ import { StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import { ProductsEditor } from './components/ProductsEditor'
 import { LinkClientCard } from './components/LinkClientCard'
+import { PricingCard } from './components/PricingCard'
+import { ProformasCard } from './components/ProformasCard'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import './Demandes.css'
@@ -57,6 +59,13 @@ function DemandeDetail() {
     setDemande(data)
     setNextAction({ label: data.nextAction?.label || '', date: toDateInput(data.nextAction?.date) })
   }
+
+  // relit la demande (après une proforma : l'historique a changé)
+  const reload = () =>
+    axios
+      .get(`${API}/demandes/${id}`, { headers: authHeaders() })
+      .then((res) => load(res.data.data))
+      .catch(() => {})
 
   useEffect(() => {
     axios
@@ -100,8 +109,8 @@ function DemandeDetail() {
       await axios.delete(`${API}/demandes/${id}`, { headers: authHeaders() })
       toast.success('Demande supprimée')
       navigate('/demandes')
-    } catch {
-      toast.error('Impossible de supprimer la demande.')
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Impossible de supprimer la demande.')
     }
   }
 
@@ -255,6 +264,14 @@ function DemandeDetail() {
               )}
             </section>
 
+            {/* chiffrage et proformas : rôles qui modifient les demandes (les ingénieurs ne voient aucun montant) */}
+            {canUpdate && !editing && (
+              <>
+                <PricingCard key={demande.updatedAt} demande={demande} onSaved={load} />
+                <ProformasCard demande={demande} onChanged={reload} />
+              </>
+            )}
+
             <section className="demande-card">
               <h2 className="demande-card__title">Historique</h2>
               <ol className="demande-history">
@@ -396,6 +413,7 @@ function DemandeDetail() {
             <AlertDialogTitle>Supprimer la demande {demande.number} ?</AlertDialogTitle>
             <AlertDialogDescription>
               La demande et son historique seront supprimés définitivement. Pour garder une trace, préférez l'étape « Perdu / Annulé ».
+              Une demande qui a des proformas émises ne peut pas être supprimée.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

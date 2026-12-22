@@ -333,3 +333,44 @@
 .demande-history__dot {
   @apply absolute -start-[1.3rem] top-1.5 size-2.5 rounded-full border-2 border-background bg-primary;
 }
+
+/* ================= CHIFFRAGE ET PROFORMAS ================= */
+.pricing-table td {
+  @apply px-1;
+}
+.pricing-input {
+  @apply h-8 min-w-24 text-end;
+}
+.pricing-toggle {
+  @apply flex items-start gap-1 text-start;
+}
+.pricing-toggle svg {
+  @apply mt-0.5 size-4 shrink-0 text-muted-foreground;
+}
+.pricing-more td {
+  @apply bg-muted/30;
+}
+.pricing-summary {
+  @apply flex flex-wrap items-start justify-between gap-4;
+}
+.pricing-summary__internal {
+  @apply grid gap-1 text-sm text-muted-foreground;
+}
+.pricing-summary__totals {
+  @apply grid min-w-64 grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm;
+}
+.pricing-summary__totals dd {
+  @apply text-end whitespace-nowrap;
+}
+.pricing-summary__totals .is-strong {
+  @apply border-t pt-1 text-base font-semibold;
+}
+.pricing-alert {
+  @apply flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800;
+}
+.pricing-alert svg {
+  @apply mt-0.5 size-4 shrink-0;
+}
+.pricing-alert--error {
+  @apply grid border-destructive/40 bg-destructive/5 text-destructive;
+}
