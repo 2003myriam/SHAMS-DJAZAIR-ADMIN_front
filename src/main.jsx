@@ -18,11 +18,6 @@ axios.interceptors.response.use(
     if (error.response?.status === 401 && localStorage.getItem('token') && !onSignIn && !isLogin) {
       localStorage.removeItem('token')
       useAuthStore.getState().auth.reset()
-      // compte supprimé par l'admin (message de verifyToken) : pas de retour à la page précédente
-      if (String(error.response.data?.message || '').includes('supprimé')) {
-        window.location.assign('/sign-in?deleted=1')
-        return Promise.reject(error)
-      }
       const current = window.location.pathname + window.location.search
       window.location.assign(`/sign-in?expired=1&redirect=${encodeURIComponent(current)}`)
     }

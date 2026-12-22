@@ -46,13 +46,6 @@ export function NotificationsProvider({ children }) {
             refreshUnread()
         })
 
-        // l'admin vient de supprimer ce compte : déconnexion immédiate
-        socket.on('account-deleted', () => {
-            localStorage.removeItem('token')
-            useAuthStore.getState().auth.reset()
-            window.location.assign('/sign-in?deleted=1')
-        })
-
         socket.on('connect_error', (error) => {
             console.error('Erreur Socket.IO :', error.message)
         })
@@ -61,7 +54,6 @@ export function NotificationsProvider({ children }) {
         // pour éviter les connexions en double
         return () => {
             socket.off('notification')
-            socket.off('account-deleted')
             socket.disconnect()
         }
     }, [accessToken])

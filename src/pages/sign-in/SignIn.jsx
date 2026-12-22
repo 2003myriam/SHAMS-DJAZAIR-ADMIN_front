@@ -71,11 +71,9 @@ export function SignIn() {
         <CardHeader>
           <CardTitle>Se connecter</CardTitle>
           <CardDescription>
-            {searchParams.get('deleted')
-              ? 'Votre compte a été supprimé : vous avez été déconnecté.'
-              : searchParams.get('expired')
-                ? 'Votre session a expiré : reconnectez-vous pour reprendre là où vous en étiez.'
-                : 'Saisissez votre email et votre mot de passe.'}
+            {searchParams.get('expired')
+              ? 'Votre session a expiré : reconnectez-vous pour reprendre là où vous en étiez.'
+              : 'Saisissez votre email et votre mot de passe.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
