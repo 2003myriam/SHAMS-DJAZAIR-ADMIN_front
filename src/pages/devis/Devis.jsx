@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useSearchParams } from 'react-router-dom'
-import { Pencil, Plus, SearchIcon, Trash2, X } from 'lucide-react'
+import { Pencil, SearchIcon, Trash2, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,6 @@ function Devis() {
     // ==========================================
     // Permissions (selon le rôle de l'utilisateur connecté)
     // ==========================================
-    const canCreate = usePermission("devis", "create")
     const canUpdate = usePermission("devis", "update")
     const canDelete = usePermission("devis", "delete")
     // ==========================================
@@ -157,14 +156,6 @@ function Devis() {
         setDialogdetailOpen(true)
     }
     // ==========================================
-    // Ajouter une demande
-    // ==========================================
-    const openCreate = () => {
-        setCurrentDevis(null)
-        setSheetOpen(true)
-    }
-
-    // ==========================================
     // Modifier une demande
     // ==========================================
     const openEdit = (devis) => {
@@ -286,9 +277,8 @@ function Devis() {
                             </button>
                         )}
                     </div>
-                    {canCreate && (
-                        <Button onClick={openCreate}><Plus />Ajouter une demande</Button>
-                    )}
+                    {/* pas de bouton « Ajouter » : cette page affiche seulement les demandes reçues du site
+                        (les demandes saisies par l'équipe se font dans le pipeline) */}
                 </div>
 
                 {/* Tableau */}

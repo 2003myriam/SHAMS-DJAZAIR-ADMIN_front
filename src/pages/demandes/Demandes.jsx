@@ -23,7 +23,7 @@ import {
   clientName, companyName, formatDate, isDueToday, timeAgo,
 } from './pipeline'
 import { useDebounced } from './useDebounced'
-import { StageBadge, StaleDot } from './components/StageBadge'
+import { OriginBadge, StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import '../products/Produits.css'
 import '@/styles/list-page.css'
@@ -283,7 +283,7 @@ function Demandes() {
                 <li key={d._id} className="pipeline-inbox__row">
                   <Link to={`/demandes/${d._id}`} className="pipeline-today__item">
                     <span className="pipeline-today__action">
-                      {clientName(d)}
+                      {clientName(d)} <OriginBadge origin={d.origin} />
                       {companyName(d) && <span className="font-normal text-muted-foreground"> — {companyName(d)}</span>}
                     </span>
                     <span className="pipeline-today__meta">
@@ -363,7 +363,9 @@ function Demandes() {
                   )}
                   {listRows.map((d) => (
                     <TableRow key={d._id} className="cursor-pointer" onClick={() => navigate(`/demandes/${d._id}`)}>
-                      <TableCell className="font-medium">{d.number}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className="inline-flex items-center gap-2">{d.number}<OriginBadge origin={d.origin} /></span>
+                      </TableCell>
                       <TableCell>
                         <div className="font-medium">{clientName(d)}</div>
                         <div className="text-xs text-muted-foreground">{companyName(d)}</div>
@@ -418,7 +420,9 @@ function Demandes() {
                   )}
                   {archives.map((d) => (
                     <TableRow key={d._id} className="cursor-pointer" onClick={() => navigate(`/demandes/${d._id}`)}>
-                      <TableCell className="font-medium">{d.number}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className="inline-flex items-center gap-2">{d.number}<OriginBadge origin={d.origin} /></span>
+                      </TableCell>
                       <TableCell>
                         <div className="font-medium">{clientName(d)}</div>
                         <div className="text-xs text-muted-foreground">{companyName(d)}</div>
@@ -512,6 +516,7 @@ function BoardColumn({ phase, demandes, showOwner, canUpdate, onOpen, onMove, on
           >
             <div className="pipeline-card__top">
               <span className="pipeline-card__number">{d.number}</span>
+              <OriginBadge origin={d.origin} />
               <StaleDot demande={d} />
               {canUpdate && (
                 <button

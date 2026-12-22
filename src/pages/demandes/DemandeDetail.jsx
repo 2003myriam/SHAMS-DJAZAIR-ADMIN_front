@@ -18,7 +18,7 @@ import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { usePermission } from '@/hooks/usePermission'
 import { API, authHeaders, CHANNELS, LOST_REASONS, productsPayload, STAGES, STAGE_LABELS, clientName, companyName, formatDate, timeAgo } from './pipeline'
-import { StageBadge, StaleDot } from './components/StageBadge'
+import { OriginBadge, StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import { ProductsEditor } from './components/ProductsEditor'
 import { LinkClientCard } from './components/LinkClientCard'
@@ -142,6 +142,7 @@ function DemandeDetail() {
           <div>
             <h1 className="produits__title flex flex-wrap items-center gap-3">
               {demande.number}
+              <OriginBadge origin={demande.origin} />
               <StageBadge stage={demande.stage} />
               <StaleDot demande={demande} withLabel />
             </h1>

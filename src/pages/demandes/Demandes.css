@@ -120,6 +120,13 @@
 
 /* ================= BADGES ================= */
 /* couleurs douces : on distingue les étapes sans créer d'alerte */
+/* label de l'origine (site) : Devis / Commande */
+.demande-origin {
+  @apply border-transparent px-1.5 py-0 text-[11px] font-semibold uppercase tracking-wide;
+}
+.demande-origin--devis { @apply bg-cyan-100 text-cyan-800; }
+.demande-origin--commande { @apply bg-emerald-100 text-emerald-800; }
+
 .demande-stage {
   @apply border-transparent bg-slate-100 font-medium text-slate-700;
 }

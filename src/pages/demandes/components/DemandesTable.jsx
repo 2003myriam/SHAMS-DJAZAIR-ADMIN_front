@@ -2,7 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CLOSED_STAGES, clientName, formatDate, timeAgo } from '../pipeline'
-import { StageBadge, StaleDot } from './StageBadge'
+import { OriginBadge, StageBadge, StaleDot } from './StageBadge'
 
 // étapes où l'affaire est gagnée (bon de commande reçu et après)
 const WON_STAGES = ['bon_commande', 'attente_paiement', 'paiement_partiel', 'paiement_recu', 'cloture']
@@ -40,7 +40,9 @@ export function DemandesTable({ demandes, showContact = false, emptyText = 'Aucu
         <TableBody>
           {demandes.map((d) => (
             <TableRow key={d._id} className="cursor-pointer" onClick={() => navigate(`/demandes/${d._id}`)}>
-              <TableCell className="font-medium">{d.number}</TableCell>
+              <TableCell className="font-medium">
+                <span className="inline-flex items-center gap-2">{d.number}<OriginBadge origin={d.origin} /></span>
+              </TableCell>
               {showContact && <TableCell>{clientName(d)}</TableCell>}
               <TableCell><StageBadge stage={d.stage} /></TableCell>
               <TableCell className="max-w-xs">
