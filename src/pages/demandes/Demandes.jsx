@@ -20,7 +20,7 @@ import { usePermission } from '@/hooks/usePermission'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   API, authHeaders, CLOSED_STAGES, LOST_REASONS, PHASES, STAGES, STAGE_LABELS,
-  clientName, companyName, formatDate, isDueToday, timeAgo,
+  canAssignDemandes, clientName, companyName, formatDate, isDueToday, timeAgo,
 } from './pipeline'
 import { useDebounced } from './useDebounced'
 import { OriginBadge, StageBadge, StaleDot } from './components/StageBadge'
@@ -41,6 +41,8 @@ function Demandes() {
   const canUpdate = usePermission('devis', 'update')
   const role = useAuthStore((s) => s.auth.user?.role)
   const canSeeTeam = TEAM_VIEW_ROLES.includes(role)
+  // « Je m'en occupe » / attribuer : admin et responsable commercial seulement
+  const canAssign = canAssignDemandes(role)
 
   // ==========================================
   // Affichage : colonnes / liste / archives, mes demandes / équipe, recherche
@@ -201,7 +203,7 @@ function Demandes() {
           <div>
             <h1 className="produits__title">Pipeline des demandes</h1>
             <p className="produits__subtitle">
-              {scope === 'me' ? 'Vos demandes en cours.' : "Les demandes en cours de toute l'équipe."}
+              {scope === 'me' ? 'Vos demandes en cours' : "Les demandes de l'équipe"} : devis et commandes du site, et demandes saisies par l'équipe.
             </p>
           </div>
           {canCreate && (
@@ -271,8 +273,8 @@ function Demandes() {
           </section>
         )}
 
-        {/* Demandes du site à prendre en charge : discret, seulement s'il y en a */}
-        {view !== 'archives' && inbox.length > 0 && (
+        {/* Demandes du site à prendre en charge (admin / responsable commercial) : discret, seulement s'il y en a */}
+        {canAssign && view !== 'archives' && inbox.length > 0 && (
           <section className="pipeline-today">
             <h2 className="pipeline-today__title">
               <Globe />
@@ -291,7 +293,7 @@ function Demandes() {
                       {!d.clientId && ' · client à rattacher'}
                     </span>
                   </Link>
-                  {canUpdate && (
+                  {canAssign && (
                     <Button variant="outline" size="sm" onClick={() => takeCharge(d)}>
                       Je m'en occupe
                     </Button>

@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { usePermission } from '@/hooks/usePermission'
-import { API, authHeaders, CHANNELS, productsPayload } from './pipeline'
+import { useAuthStore } from '@/stores/auth-store'
+import { API, authHeaders, canAssignDemandes, CHANNELS, productsPayload } from './pipeline'
 import { ProductsEditor } from './components/ProductsEditor'
 import { ClientPicker } from './components/ClientPicker'
 import '../products/Produits.css'
@@ -35,6 +36,8 @@ const EMPTY_DEMANDE = {
 
 function NouvelleDemande() {
   const canCreate = usePermission('devis', 'create')
+  // un commercial crée la demande pour lui : seuls l'admin et le responsable commercial choisissent un autre responsable
+  const canAssign = canAssignDemandes(useAuthStore((s) => s.auth.user?.role))
   // ==========================================
   // 1. Client
   // ==========================================
@@ -252,7 +255,7 @@ function NouvelleDemande() {
                   {/* responsable */}
                   <div className="produit-sheet__field">
                     <Label>Responsable</Label>
-                    <Select value={form.assignedTo} onValueChange={(assignedTo) => setForm({ ...form, assignedTo })}>
+                    <Select value={form.assignedTo} disabled={!canAssign} onValueChange={(assignedTo) => setForm({ ...form, assignedTo })}>
                       <SelectTrigger className="produit-sheet__select">
                         <SelectValue />
                       </SelectTrigger>

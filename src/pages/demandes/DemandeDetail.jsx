@@ -17,7 +17,8 @@ import {
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { usePermission } from '@/hooks/usePermission'
-import { API, authHeaders, CHANNELS, LOST_REASONS, productsPayload, STAGES, STAGE_LABELS, clientName, companyName, formatDate, timeAgo } from './pipeline'
+import { useAuthStore } from '@/stores/auth-store'
+import { API, authHeaders, canAssignDemandes, CHANNELS, LOST_REASONS, productsPayload, STAGES, STAGE_LABELS, clientName, companyName, formatDate, timeAgo } from './pipeline'
 import { OriginBadge, StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import { ProductsEditor } from './components/ProductsEditor'
@@ -38,6 +39,8 @@ function DemandeDetail() {
   const navigate = useNavigate()
   const canUpdate = usePermission('devis', 'update')
   const canDelete = usePermission('devis', 'delete')
+  // choisir le responsable : admin et responsable commercial seulement
+  const canAssign = canAssignDemandes(useAuthStore((s) => s.auth.user?.role))
   const canPlanIntervention = usePermission('interventions', 'create')
 
   const [demande, setDemande] = useState(null)
@@ -344,7 +347,7 @@ function DemandeDetail() {
                 <div className="grid gap-1.5">
                   <div className="flex items-center justify-between">
                     <Label>Responsable</Label>
-                    {canUpdate && !demande.assignedTo && (
+                    {canAssign && !demande.assignedTo && (
                       <Button variant="ghost" size="sm" onClick={() => save({ assignedTo: 'me' }, 'La demande est dans vos demandes')}>
                         Je m'en occupe
                       </Button>
@@ -352,7 +355,7 @@ function DemandeDetail() {
                   </div>
                   <Select
                     value={demande.assignedTo?._id || NOBODY}
-                    disabled={!canUpdate}
+                    disabled={!canUpdate || !canAssign}
                     onValueChange={(v) => save({ assignedTo: v === NOBODY ? null : v }, 'Responsable modifié')}
                   >
                     <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
