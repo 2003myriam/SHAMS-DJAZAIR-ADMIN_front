@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { Plus, Mail, Phone, CalendarDays, Trash2, Pencil } from 'lucide-react'
+import { Plus, Mail, Phone, CalendarDays, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Header } from '@/layouts/header'
@@ -27,7 +27,6 @@ function Employes() {
     const navigate = useNavigate()
     const canCreate = usePermission("employees", "create")
     const canDelete = usePermission("employees", "delete")
-    const canUpdate = usePermission("employees", "update")
 
     // ==========================================
     // Employés
@@ -197,18 +196,6 @@ function Employes() {
                                 <Badge className={e.isActive ? 'client__status--active' : 'client__status--inactive'}>
                                     {e.isActive ? 'Compte actif' : 'Compte inactif'}
                                 </Badge>
-                                {/* modification : admin seulement, et pas sur le compte admin */}
-                                {canUpdate && e.role !== 'admin' && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="ml-auto text-muted-foreground"
-                                        title="Modifier l'employé"
-                                        onClick={() => navigate(`/employes/${e._id}/modifier`)}
-                                    >
-                                        <Pencil />
-                                    </Button>
-                                )}
                                 {canDelete && (
                                     <Button
                                         variant="ghost"
