@@ -17,6 +17,7 @@ const ROLES = {
     sales_manager: 'Responsable commercial',
     sales: 'Commercial',
     engineer: 'Ingénieur',
+    comptable: 'Comptable',
 }
 
 const EMPTY_FORM = {

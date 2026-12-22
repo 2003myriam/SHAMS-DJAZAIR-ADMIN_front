@@ -14,6 +14,10 @@ const permissions = {
     interventions: ["read", "create", "update", "delete"],
     // paramètres de la société (coordonnées, identifiants fiscaux, TVA, validité des offres)
     settings: ["read", "update"],
+    // factures, encaissements, avoirs
+    invoices: ["read", "create", "update"],
+    payments: ["read", "create", "update"],
+    creditNotes: ["read", "create"],
   },
 
   sales_manager: {
@@ -29,6 +33,10 @@ const permissions = {
     audits: ["read", "create", "update"],
     interventions: ["read", "create", "update"],
     settings: ["read"],
+    // émettent les factures ; encaissements et avoirs : admin et comptable
+    invoices: ["read", "create"],
+    payments: [],
+    creditNotes: ["read"],
   },
 
   sales: {
@@ -44,6 +52,10 @@ const permissions = {
     audits: ["read", "create", "update"],
     interventions: ["read", "create", "update"],
     settings: ["read"],
+    // émettent les factures ; encaissements et avoirs : admin et comptable
+    invoices: ["read", "create"],
+    payments: [],
+    creditNotes: ["read"],
   },
 
   engineer: {
@@ -59,6 +71,27 @@ const permissions = {
     audits: ["read"],
     interventions: ["read", "update"],
     settings: [],
+    invoices: [],
+    payments: [],
+    creditNotes: [],
+  },
+
+  comptable: {
+    products: ["read"],
+    employees: [],
+    brand: ["read"],
+    company: ["read"],
+    devis: ["read"],
+    orders: ["read"],
+    suppliers: ["read"],
+    categories: ["read"],
+    customers: ["read"],
+    audits: ["read"],
+    interventions: [],
+    settings: ["read"],
+    invoices: ["read", "create", "update"],
+    payments: ["read", "create", "update"],
+    creditNotes: ["read", "create"],
   },
 
   customer: {
@@ -74,6 +107,9 @@ const permissions = {
     audits: [],
     interventions: [],
     settings: [],
+    invoices: [],
+    payments: [],
+    creditNotes: [],
   },
 };
 

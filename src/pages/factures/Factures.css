@@ -1,0 +1,54 @@
+/* Factures : liste, état du paiement, détail */
+@reference '../../styles/index.css';
+
+.invoice-state {
+  @apply inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+.invoice-state--ok {
+  @apply border-emerald-300 bg-emerald-50 text-emerald-800;
+}
+.invoice-state--partial {
+  @apply border-sky-300 bg-sky-50 text-sky-800;
+}
+.invoice-state--pending {
+  @apply border-border bg-muted/40 text-foreground;
+}
+.invoice-state--late {
+  @apply border-amber-300 bg-amber-50 text-amber-800;
+}
+.invoice-state--muted {
+  @apply border-border text-muted-foreground;
+}
+.invoice-facts {
+  @apply grid gap-2 text-sm sm:grid-cols-2;
+}
+.invoice-facts span {
+  @apply block text-xs text-muted-foreground;
+}
+.invoice-totals {
+  @apply ms-auto;
+}
+.invoice-panel {
+  @apply grid gap-3 rounded-md border bg-muted/30 p-3;
+}
+.line-through-soft td:last-child {
+  @apply no-underline;
+}
+.invoice-kpis {
+  @apply grid gap-3 sm:grid-cols-3;
+}
+.invoice-kpi {
+  @apply grid gap-1 rounded-lg border bg-card p-4 shadow-xs;
+}
+.invoice-kpi span {
+  @apply text-xs text-muted-foreground;
+}
+.invoice-kpi strong {
+  @apply text-lg font-semibold;
+}
+.invoice-filters {
+  @apply flex flex-wrap items-center gap-2;
+}
+.invoice-row {
+  @apply cursor-pointer hover:bg-muted/40;
+}

@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { usePermission } from '@/hooks/usePermission'
-import { parsePercent, toInputPercent } from '@/lib/money'
+import { parseDA, parsePercent, toInputDA, toInputPercent } from '@/lib/money'
 import { API, authHeaders } from '../demandes/pipeline'
 import '../products/Produits.css'
 import '../demandes/Demandes.css'
@@ -51,6 +51,10 @@ function CompanySettings() {
           vat: toInputPercent(s.vatRateBp),
           minMarkup: toInputPercent(s.minMarkupBp),
           quoteValidityDays: String(s.quoteValidityDays),
+          invoiceDueDays: String(s.invoiceDueDays ?? 0),
+          stampRate: toInputPercent(s.stampRateBp ?? 100),
+          stampMin: toInputDA(s.stampMinimum ?? 500),
+          stampCapDA: toInputDA(s.stampCap ?? 250000),
         })
       })
       .catch(() => toast.error('Impossible de charger les paramètres.'))
@@ -66,8 +70,14 @@ function CompanySettings() {
     if (!Number.isInteger(vatRateBp) || vatRateBp < 0 || vatRateBp > 10000) return toast.error('Taux de TVA invalide.')
     if (!Number.isInteger(minMarkupBp) || minMarkupBp < 0) return toast.error('Majoration minimale invalide.')
     if (!Number.isInteger(quoteValidityDays) || quoteValidityDays < 1 || quoteValidityDays > 365) return toast.error('Validité : entre 1 et 365 jours.')
+    const invoiceDueDays = Number(form.invoiceDueDays)
+    if (!Number.isInteger(invoiceDueDays) || invoiceDueDays < 0 || invoiceDueDays > 365) return toast.error('Échéance : entre 0 et 365 jours.')
+    const stampRateBp = parsePercent(form.stampRate) ?? 0
+    const stampMinimum = parseDA(form.stampMin) ?? 0
+    const stampCap = parseDA(form.stampCapDA) ?? 0
+    if (!Number.isInteger(stampRateBp) || stampRateBp < 0 || !Number.isInteger(stampMinimum) || !Number.isInteger(stampCap)) return toast.error('Droit de timbre : valeurs invalides.')
 
-    const body = { vatRateBp, minMarkupBp, quoteValidityDays, defaultDeliveryTerms: form.defaultDeliveryTerms || '', defaultPaymentTerms: form.defaultPaymentTerms || '' }
+    const body = { vatRateBp, minMarkupBp, quoteValidityDays, invoiceDueDays, stampRateBp, stampMinimum, stampCap, defaultDeliveryTerms: form.defaultDeliveryTerms || '', defaultPaymentTerms: form.defaultPaymentTerms || '' }
     for (const group of TEXT_FIELDS) for (const f of group.fields) body[f.key] = form[f.key] || ''
 
     setSaving(true)
@@ -135,6 +145,33 @@ function CompanySettings() {
               <div className="grid gap-1.5">
                 <Label htmlFor="s-payment">Modalités de paiement (par défaut)</Label>
                 <Textarea id="s-payment" value={form.defaultPaymentTerms || ''} onChange={set('defaultPaymentTerms')} disabled={!canEdit} />
+              </div>
+            </section>
+
+            <section className="demande-card">
+              <h2 className="demande-card__title">Factures</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="s-due">Échéance par défaut (jours, 0 = à réception)</Label>
+                  <Input id="s-due" inputMode="numeric" value={form.invoiceDueDays} onChange={set('invoiceDueDays')} disabled={!canEdit} />
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Droit de timbre : ajouté sous le TTC quand le paiement prévu est en espèces. Faites confirmer ces valeurs par votre comptable.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="s-stamp-rate">Taux du timbre (%)</Label>
+                  <Input id="s-stamp-rate" inputMode="decimal" value={form.stampRate} onChange={set('stampRate')} disabled={!canEdit} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="s-stamp-min">Minimum (DA)</Label>
+                  <Input id="s-stamp-min" inputMode="decimal" value={form.stampMin} onChange={set('stampMin')} disabled={!canEdit} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="s-stamp-cap">Plafond (DA, 0 = aucun)</Label>
+                  <Input id="s-stamp-cap" inputMode="decimal" value={form.stampCapDA} onChange={set('stampCapDA')} disabled={!canEdit} />
+                </div>
               </div>
             </section>
 

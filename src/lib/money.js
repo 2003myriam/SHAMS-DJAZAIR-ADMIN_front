@@ -76,3 +76,12 @@ export const toInputPercent = (bp) => (bp === null || bp === undefined ? '' : St
 // 1900 -> "19 %"
 export const formatRate = (bp) =>
   bp === null || bp === undefined ? '—' : `${String(Number((bp / 100).toFixed(2))).replace('.', ',')}\u00A0%`
+
+// droit de timbre (paiement en espèces) : même règle que le serveur
+// taux sur le TTC arrondi au centime supérieur, au moins le minimum, au plus le plafond (0 = aucun)
+export const computeStamp = (ttc, { rateBp, minimum, cap }) => {
+  if (ttc === 0 || rateBp === 0) return 0
+  const raw = Number((BigInt(ttc) * BigInt(rateBp) + 9999n) / 10000n)
+  const withMin = Math.max(raw, minimum)
+  return cap > 0 ? Math.min(withMin, cap) : withMin
+}

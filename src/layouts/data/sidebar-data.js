@@ -2,7 +2,7 @@
 // Pour ajouter un lien : l'ajouter dans MENU_ITEMS2 avec le bon "parent".
 import { LayoutDashboard } from 'lucide-react'
 import { AiOutlineProduct } from 'react-icons/ai'
-import { FiBriefcase, FiFileText, FiFolder, FiSettings, FiTool, FiUsers } from "react-icons/fi";
+import { FiBriefcase, FiCreditCard, FiFileText, FiFolder, FiSettings, FiTool, FiUsers } from "react-icons/fi";
 import { RiContactsBook2Line } from "react-icons/ri";
 import { FaRegBell } from "react-icons/fa";
 import { hasPermission } from '@/config/haspermission'
@@ -12,6 +12,7 @@ export const MENU_ITEMS = [
   { key: 'Products', label: 'Produits', icon: AiOutlineProduct },
   { key: 'Orders', label: 'Demandes', icon: FiFileText },
   { key: 'Interventions', label: 'Interventions', icon: FiTool },
+  { key: 'Finance', label: 'Finance', icon: FiCreditCard },
   { key: 'Customers', label: 'Clients', icon: FiUsers },
   { key: 'Contacts', label: 'Contacts', icon: RiContactsBook2Line },
   // { key: 'Documents', label: 'Documents', icon: FiFolder },
@@ -43,6 +44,8 @@ export const MENU_ITEMS2 = [
   {key: 'InterventionsCalendar', label: 'Calendrier',parent: 'Interventions',path: '/interventions/calendrier', permission: ['interventions', 'read'],},
   // pages ouvertes par les boutons « Planifier une intervention » : pas dans le menu, seulement dans Ctrl+K
   {key: 'NewIntervention', label: 'Planifier une intervention',parent: 'Interventions',path: '/interventions/nouvelle', permission: ['interventions', 'create'], hideInSidebar: true,},
+  // PARENT finance : factures clients, reste à encaisser, retards
+  {key: 'Invoices', label: 'Factures',parent: 'Finance',path: '/factures', permission: ['invoices', 'read'],},
   // PARENT clients (inscrits sur le site + clients commerciaux + prospects)
   {key: 'Clients', label: 'Clients du site',parent: 'Customers',path: '/clients',},
   {key: 'CommercialClients', label: 'Clients commerciaux',parent: 'Customers',path: '/clients-commerciaux',},

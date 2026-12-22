@@ -24,6 +24,8 @@ import { ProductsEditor } from './components/ProductsEditor'
 import { LinkClientCard } from './components/LinkClientCard'
 import { PricingCard } from './components/PricingCard'
 import { ProformasCard } from './components/ProformasCard'
+import { InvoicesCard } from './components/InvoicesCard'
+import { InvoiceDialog } from '../factures/InvoiceDialog'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import './Demandes.css'
@@ -41,6 +43,9 @@ function DemandeDetail() {
   const canUpdate = usePermission('devis', 'update')
   const canDelete = usePermission('devis', 'delete')
   const canPlanIntervention = usePermission('interventions', 'create')
+  const canReadInvoices = usePermission('invoices', 'read')
+  const [invoices, setInvoices] = useState([])
+  const [openInvoice, setOpenInvoice] = useState(null)
 
   const [demande, setDemande] = useState(null)
   const [notFound, setNotFound] = useState(false)
@@ -59,6 +64,16 @@ function DemandeDetail() {
     setDemande(data)
     setNextAction({ label: data.nextAction?.label || '', date: toDateInput(data.nextAction?.date) })
   }
+
+  // factures de la demande (relues à chaque changement de la demande)
+  const demandeVersion = demande?.updatedAt
+  useEffect(() => {
+    if (!canReadInvoices || !demandeVersion) return
+    axios
+      .get(`${API}/invoices`, { headers: authHeaders(), params: { demandeId: id, limit: 100 } })
+      .then((res) => setInvoices(res.data.data || []))
+      .catch(() => {})
+  }, [id, canReadInvoices, demandeVersion])
 
   // relit la demande (après une proforma : l'historique a changé)
   const reload = () =>
@@ -265,10 +280,11 @@ function DemandeDetail() {
             </section>
 
             {/* chiffrage et proformas : rôles qui modifient les demandes (les ingénieurs ne voient aucun montant) */}
-            {canUpdate && !editing && (
+            {(canUpdate || canReadInvoices) && !editing && (
               <>
-                <PricingCard key={demande.updatedAt} demande={demande} onSaved={load} />
-                <ProformasCard demande={demande} onChanged={reload} />
+                {canUpdate && <PricingCard key={demande.updatedAt} demande={demande} onSaved={load} />}
+                <ProformasCard demande={demande} onChanged={reload} invoices={invoices} />
+                {canReadInvoices && <InvoicesCard invoices={invoices} onOpen={setOpenInvoice} />}
               </>
             )}
 
@@ -404,6 +420,8 @@ function DemandeDetail() {
           </aside>
         </div>
       </Main>
+
+      <InvoiceDialog invoiceId={openInvoice} onOpenChange={(o) => !o && setOpenInvoice(null)} onChanged={reload} />
 
       <ChangeStageDialog open={stageOpen} onOpenChange={setStageOpen} demande={demande} onChanged={load} />
 

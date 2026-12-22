@@ -1,41 +1,32 @@
-// Proformas d'une demande : émettre (validité, délais, paiement), télécharger le PDF, annuler (avec motif).
+// Proformas d'une demande : émettre (validité, délais, paiement), télécharger le PDF, annuler (avec motif),
+// enregistrer le bon de commande du client (proforma acceptée) puis créer la facture.
 // Une proforma émise est figée : pour corriger, on l'annule et on en émet une nouvelle.
 import { useCallback, useEffect, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { AlertTriangle, Ban, Download, FileText } from 'lucide-react'
+import { AlertTriangle, Ban, Download, FileCheck, FileText, Paperclip, Receipt } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { usePermission } from '@/hooks/usePermission'
 import { formatDA, formatRate } from '@/lib/money'
+import { downloadFile } from '@/lib/download'
 import { API, authHeaders, formatDate } from '../pipeline'
+import { AcceptProformaDialog, CreateInvoiceDialog } from './InvoiceFromProforma'
 
-// télécharge le PDF avec le jeton (un simple lien n'enverrait pas l'en-tête d'authentification)
-const downloadProforma = async (proforma) => {
-  try {
-    const res = await axios.get(`${API}/proformas/${proforma._id}/pdf`, { headers: authHeaders(), responseType: 'blob' })
-    const url = URL.createObjectURL(res.data)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${proforma.number}.pdf`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 10000)
-  } catch (error) {
-    let message = 'Impossible de télécharger le PDF.'
-    try { message = JSON.parse(await error.response.data.text()).message || message } catch { /* réponse non JSON */ }
-    toast.error(message)
-  }
-}
+const downloadProforma = (proforma) => downloadFile(`${API}/proformas/${proforma._id}/pdf`, `${proforma.number}.pdf`)
 
-export function ProformasCard({ demande, onChanged }) {
+export function ProformasCard({ demande, onChanged, invoices = [] }) {
+  const canQuote = usePermission('devis', 'update')
+  const canInvoice = usePermission('invoices', 'create')
   const [list, setList] = useState([])
   const [issueOpen, setIssueOpen] = useState(false)
   const [cancelTarget, setCancelTarget] = useState(null)
+  const [acceptTarget, setAcceptTarget] = useState(null)
+  const [invoiceTarget, setInvoiceTarget] = useState(null)
 
   const loadList = useCallback(() => {
     axios.get(`${API}/demandes/${demande._id}/proformas`, { headers: authHeaders() })
@@ -45,16 +36,23 @@ export function ProformasCard({ demande, onChanged }) {
 
   useEffect(loadList, [loadList, demande])
 
+  const refresh = () => { loadList(); onChanged() }
+  // facture active (non annulée) d'une proforma
+  const activeInvoice = (p) => invoices.find((i) => i.proformaNumber === p.number && i.status === 'emise')
+
   return (
     <section className="demande-card">
       <div className="flex items-center justify-between">
         <h2 className="demande-card__title">Proformas</h2>
-        <Button size="sm" onClick={() => setIssueOpen(true)} disabled={!demande.pricing}>
-          <FileText />
-          Émettre une proforma
-        </Button>
+        {canQuote && (
+          <Button size="sm" onClick={() => setIssueOpen(true)} disabled={!demande.pricing}>
+            <FileText />
+            Émettre une proforma
+          </Button>
+        )}
       </div>
-      {!demande.pricing && <p className="text-sm text-muted-foreground">Enregistrez d'abord le chiffrage.</p>}
+      {canQuote && !demande.pricing && <p className="text-sm text-muted-foreground">Enregistrez d'abord le chiffrage.</p>}
+      {list.length === 0 && !canQuote && <p className="text-sm text-muted-foreground">Aucune proforma.</p>}
 
       {list.length > 0 && (
         <table className="demande-lines">
@@ -68,28 +66,56 @@ export function ProformasCard({ demande, onChanged }) {
             </tr>
           </thead>
           <tbody>
-            {list.map((p) => (
-              <tr key={p._id} className={p.status === 'annulee' ? 'text-muted-foreground' : ''}>
-                <td className="font-medium whitespace-nowrap">
-                  {p.number}
-                  {p.status === 'annulee' && <Badge variant="outline" className="ms-2">annulée</Badge>}
-                  {p.status === 'annulee' && p.cancelReason && <span className="block text-xs">{p.cancelReason}</span>}
-                </td>
-                <td>{formatDate(p.issuedAt)}{p.issuedBy && <span className="block text-xs text-muted-foreground">{p.issuedBy.firstName} {p.issuedBy.lastName}</span>}</td>
-                <td>{formatDate(p.validUntil)}</td>
-                <td className="text-end whitespace-nowrap">{formatDA(p.totals.ttc)}</td>
-                <td className="text-end whitespace-nowrap">
-                  <Button variant="ghost" size="sm" onClick={() => downloadProforma(p)} title="Télécharger le PDF">
-                    <Download />
-                  </Button>
-                  {p.status === 'emise' && (
-                    <Button variant="ghost" size="sm" onClick={() => setCancelTarget(p)} title="Annuler la proforma">
-                      <Ban />
+            {list.map((p) => {
+              const invoice = activeInvoice(p)
+              return (
+                <tr key={p._id} className={p.status === 'annulee' ? 'text-muted-foreground' : ''}>
+                  <td className="font-medium whitespace-nowrap">
+                    {p.number}
+                    {p.status === 'annulee' && <Badge variant="outline" className="ms-2">annulée</Badge>}
+                    {p.status === 'acceptee' && <Badge variant="secondary" className="ms-2">acceptée</Badge>}
+                    {p.status === 'annulee' && p.cancelReason && <span className="block text-xs">{p.cancelReason}</span>}
+                    {p.clientPO && (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        BC client {p.clientPO.number} du {formatDate(p.clientPO.date)}
+                      </span>
+                    )}
+                  </td>
+                  <td>{formatDate(p.issuedAt)}{p.issuedBy && <span className="block text-xs text-muted-foreground">{p.issuedBy.firstName} {p.issuedBy.lastName}</span>}</td>
+                  <td>{formatDate(p.validUntil)}</td>
+                  <td className="text-end whitespace-nowrap">{formatDA(p.totals.ttc)}</td>
+                  <td className="text-end whitespace-nowrap">
+                    <Button variant="ghost" size="sm" onClick={() => downloadProforma(p)} title="Télécharger le PDF">
+                      <Download />
                     </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
+                    {p.clientPO?.storedName && (
+                      <Button variant="ghost" size="sm" title="Bon de commande du client"
+                        onClick={() => downloadFile(`${API}/proformas/${p._id}/client-po`, p.clientPO.originalName || 'bon-de-commande')}>
+                        <Paperclip />
+                      </Button>
+                    )}
+                    {p.status === 'emise' && canInvoice && (
+                      <Button variant="outline" size="sm" onClick={() => setAcceptTarget(p)} title="Le client a envoyé son bon de commande">
+                        <FileCheck />
+                        Bon de commande reçu
+                      </Button>
+                    )}
+                    {p.status === 'acceptee' && canInvoice && !invoice && (
+                      <Button size="sm" onClick={() => setInvoiceTarget(p)}>
+                        <Receipt />
+                        Créer la facture
+                      </Button>
+                    )}
+                    {p.status === 'acceptee' && invoice && <span className="ms-2 text-xs text-muted-foreground">facturée ({invoice.number})</span>}
+                    {p.status !== 'annulee' && canQuote && !invoice && (
+                      <Button variant="ghost" size="sm" onClick={() => setCancelTarget(p)} title="Annuler la proforma">
+                        <Ban />
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       )}
@@ -98,12 +124,22 @@ export function ProformasCard({ demande, onChanged }) {
         open={issueOpen}
         onOpenChange={setIssueOpen}
         demande={demande}
-        onIssued={(p) => { loadList(); onChanged(); downloadProforma(p) }}
+        onIssued={(p) => { refresh(); downloadProforma(p) }}
       />
       <CancelDialog
         proforma={cancelTarget}
         onOpenChange={(o) => !o && setCancelTarget(null)}
-        onCancelled={() => { setCancelTarget(null); loadList(); onChanged() }}
+        onCancelled={() => { setCancelTarget(null); refresh() }}
+      />
+      <AcceptProformaDialog
+        proforma={acceptTarget}
+        onOpenChange={(o) => !o && setAcceptTarget(null)}
+        onAccepted={() => { setAcceptTarget(null); refresh() }}
+      />
+      <CreateInvoiceDialog
+        proforma={invoiceTarget}
+        onOpenChange={(o) => !o && setInvoiceTarget(null)}
+        onCreated={(inv) => { setInvoiceTarget(null); refresh(); downloadFile(`${API}/invoices/${inv._id}/pdf`, `${inv.number}.pdf`) }}
       />
     </section>
   )

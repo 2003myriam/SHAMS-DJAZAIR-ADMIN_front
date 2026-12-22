@@ -38,6 +38,7 @@ import InterventionsSuivi from './pages/interventions/InterventionsSuivi'
 import NouvelleIntervention from './pages/interventions/NouvelleIntervention'
 import InterventionDetail from './pages/interventions/InterventionDetail'
 import CompanySettings from './pages/parametres/CompanySettings'
+import Factures from './pages/factures/Factures'
 
 // /devis?search=email -> /demandes?search=email (anciens liens, favoris)
 function RedirectToPipeline() {
@@ -95,6 +96,7 @@ export default function App() {
             <Route path='/interventions/nouvelle' element={<NouvelleIntervention />} />
             <Route path='/interventions/:id' element={<InterventionDetail />} />
             <Route path='/parametres/societe' element={<CompanySettings />} />
+            <Route path='/factures' element={<Factures />} />
 
             {/* section Contacts : même page, le type change */}
             <Route path='/sous-traitants' element={<Contacts key='subcontractor' type='subcontractor' />} />
