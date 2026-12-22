@@ -1,5 +1,5 @@
 /*
- * Styles du détail d'une commande (anciennement pages/devis/components/DevisDetail.css).
+ * Styles du détail d'une demande de devis (réutilisés par le détail d'une commande).
  * Couleurs : variables de src/styles/theme.css (changent automatiquement en mode sombre).
  */
 @reference '../../../styles/index.css';

@@ -1,6 +1,6 @@
 // Toutes les routes de l'application (react-router-dom).
 // Pour ajouter une page : créer le composant dans src/pages puis ajouter une <Route> ici.
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Toaster } from './components/ui/sonner'
 // Context des notifications (Socket.IO)
 import { NotificationsProvider } from '@/context/NotificationsContext'
@@ -13,6 +13,7 @@ import { SignIn } from '@/pages/sign-in/SignIn'
 import { ChangePassword } from '@/pages/change-password/ChangePassword'
 import { Produits } from '@/pages/products/Produits'
 import Marque from './pages/marques/Marque'
+import Devis from './pages/devis/Devis'
 import Audits from './pages/audits/Audits'
 import AuditDetailPage from './pages/audits/AuditDetailPage'
 import Commande from './pages/commande/Commande'
@@ -25,23 +26,6 @@ import AjouterEmploye from './pages/employes/AjouterEmploye'
 import Employes from './pages/employes/Employes'
 import Settings from './pages/settings/Settings'
 import ClientsCommerciaux from './pages/clients-commerciaux/ClientsCommerciaux'
-import ClientFiche from './pages/clients-commerciaux/ClientFiche'
-import EntrepriseFiche from './pages/entreprises/EntrepriseFiche'
-import Contacts from './pages/contacts/Contacts'
-import NouvelleDemande from './pages/demandes/NouvelleDemande'
-import Demandes from './pages/demandes/Demandes'
-import DemandeDetail from './pages/demandes/DemandeDetail'
-import InterventionsList from './pages/interventions/InterventionsList'
-import InterventionsCalendar from './pages/interventions/InterventionsCalendar'
-import InterventionsSuivi from './pages/interventions/InterventionsSuivi'
-import NouvelleIntervention from './pages/interventions/NouvelleIntervention'
-import InterventionDetail from './pages/interventions/InterventionDetail'
-
-// /devis?search=email -> /demandes?search=email (anciens liens, favoris)
-function RedirectToPipeline() {
-  const search = new URLSearchParams(useLocation().search).get('search')
-  return <Navigate to={search ? `/demandes?search=${encodeURIComponent(search)}` : '/demandes'} replace />
-}
 
 export default function App() {
   return (
@@ -59,8 +43,7 @@ export default function App() {
             <Route path='/' element={<Dashboard />} />
             <Route path='/produits' element={<Produits />} />
             <Route path='/marques' element={<Marque />} />
-            {/* ancienne page "Demande de devis" : remplacée par le pipeline (on garde la recherche éventuelle) */}
-            <Route path='/devis' element={<RedirectToPipeline />} />
+            <Route path='/devis' element={<Devis />} />
             <Route path='/audits' element={<Audits />} />
             <Route path='/audits/:id' element={<AuditDetailPage />} />
             <Route path='/commande' element={<Commande />} />
@@ -69,8 +52,6 @@ export default function App() {
             <Route path='/clients' element={<Clients />} />
             <Route path='/fournisseurs' element={<Fournisseurs />} />
             <Route path='/entreprises' element={<Entreprises />} />
-            {/* fiche d'une entreprise : contacts + toutes leurs demandes */}
-            <Route path='/entreprises/:id' element={<EntrepriseFiche />} />
             <Route path='/employes' element={<Employes />} />
             {/* paramètres du compte (ouverts depuis le menu profil du header) */}
             <Route path='/settings' element={<Settings />} />       {/*puisque elle est a l'interieur de AuthenticatedLayout elle va s'afficher avec le sidebar et tt mais pas d'icone de paramtre dans le sidebar    */}
@@ -79,22 +60,6 @@ export default function App() {
             {/* même page, le status change (key pour repartir de zéro en changeant de page) */}
             <Route path='/clients-commerciaux' element={<ClientsCommerciaux key='client' status='client' />} />
             <Route path='/prospects' element={<ClientsCommerciaux key='prospect' status='prospect' />} />
-            {/* fiche d'un client ou d'un prospect, avec ses demandes */}
-            <Route path='/clients-commerciaux/:id' element={<ClientFiche />} />
-
-            {/* pipeline commercial */}
-            <Route path='/demandes' element={<Demandes />} />
-            <Route path='/demandes/nouvelle' element={<NouvelleDemande />} />
-            <Route path='/demandes/:id' element={<DemandeDetail />} />
-            <Route path='/interventions' element={<InterventionsList />} />
-            <Route path='/interventions/calendrier' element={<InterventionsCalendar />} />
-            <Route path='/interventions/a-traiter' element={<InterventionsSuivi />} />
-            <Route path='/interventions/nouvelle' element={<NouvelleIntervention />} />
-            <Route path='/interventions/:id' element={<InterventionDetail />} />
-
-            {/* section Contacts : même page, le type change */}
-            <Route path='/sous-traitants' element={<Contacts key='subcontractor' type='subcontractor' />} />
-            <Route path='/adresses-utiles' element={<Contacts key='useful_address' type='useful_address' />} />
           </Route>
 
           {/* ===== Page introuvable (404) ===== */}

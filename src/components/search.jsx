@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 
 export function Search({
   className = '',
-  placeholder = 'Rechercher un client, DEM-, INT-…',
+  placeholder = 'Rechercher',
   ...props
 }) {
   const { setOpen } = useSearch()

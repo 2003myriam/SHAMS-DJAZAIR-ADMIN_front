@@ -11,14 +11,3 @@
 .commercial-sheet__company-missing-text {
   @apply text-sm text-muted-foreground;
 }
-
-/* « Ce client existe peut-être déjà » : prévient sans bloquer */
-.commercial-sheet__duplicates {
-  @apply grid gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40;
-}
-.commercial-sheet__duplicates-title {
-  @apply font-medium;
-}
-.commercial-sheet__duplicate {
-  @apply flex items-center justify-between gap-3;
-}

@@ -1,7 +1,6 @@
 // Page de toutes les entreprises : affichées sous forme de blocs, l'un sous l'autre.
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { saveAs } from 'file-saver'
 import { Clock, Download, Globe, Mail, MapPin, Pencil, Phone, Plus, SearchIcon, Trash2, X } from 'lucide-react'
@@ -214,8 +213,7 @@ function Entreprises() {
                                     ) : (
                                         <span className="client__avatar">{(c.name?.[0] || '').toUpperCase()}</span>
                                     )}
-                                    {/* nom cliquable : ouvre la fiche (contacts + demandes) */}
-                                    <Link to={`/entreprises/${c._id}`} className="entreprise__name hover:underline">{c.name}</Link>
+                                    <span className="entreprise__name">{c.name}</span>
                                 </div>
                                 {/* Secteurs d'activité + statut, à droite */}
                                 <div className="entreprise__sectors">
