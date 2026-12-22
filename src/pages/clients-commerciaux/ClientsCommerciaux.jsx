@@ -2,7 +2,6 @@
 // La même page sert pour les deux : status = "client" ou "prospect".
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { Link, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -12,15 +11,10 @@ import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import Pagination from '@mui/material/Pagination'
 import '../products/Produits.css'
-import '@/styles/list-page.css'
+import '../devis/Devis.css'
 import '../clients/Clients.css'
 import { CommercialClientSheet } from './components/CommercialClientSheet'
 import { usePermission } from '@/hooks/usePermission'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { CLIENT_SOURCES } from './sources'
-
-// valeur du Select pour « toutes les provenances » (un SelectItem ne peut pas avoir value="")
-const ALL_SOURCES = 'all'
 
 // Titre et paragraphe de la page selon le status
 const PAGE_TEXT = {
@@ -37,8 +31,6 @@ const PAGE_TEXT = {
 }
 
 function ClientsCommerciaux({ status }) {
-    // un clic sur une ligne ouvre la fiche du client
-    const navigate = useNavigate()
 
     // ==========================================
     // Permissions (selon le rôle de l'utilisateur connecté)
@@ -48,11 +40,6 @@ function ClientsCommerciaux({ status }) {
     // Clients commerciaux / prospects
     // ==========================================
     const [clients, setClients] = useState([])
-
-    // ==========================================
-    // Filtrage par provenance
-    // ==========================================
-    const [source, setSource] = useState(ALL_SOURCES)
 
     // ==========================================
     // Ajout : panneau latéral ouvert ou fermé
@@ -76,14 +63,8 @@ function ClientsCommerciaux({ status }) {
         try {
             const token = localStorage.getItem("token");
             const response = await axios.get(
-                `${import.meta.env.VITE_API_URL}/commercial-clients`,
+                `${import.meta.env.VITE_API_URL}/commercial-clients?status=${status}&page=${page}&limit=${pagination.clientsPerPage}`,
                 {
-                    params: {
-                        status,
-                        page,
-                        limit: pagination.clientsPerPage,
-                        ...(source !== ALL_SOURCES && { source }),
-                    },
                     headers: {
                         Authorization: `Bearer ${token}`,
                     }
@@ -97,11 +78,11 @@ function ClientsCommerciaux({ status }) {
     }
 
     // ==========================================
-    // Chargement initial + quand on passe de clients à prospects ou qu'on change de provenance
+    // Chargement initial + quand on passe de clients à prospects
     // ==========================================
     useEffect(() => {
         getClients(1)
-    }, [status, source])
+    }, [status])
 
     const text = PAGE_TEXT[status]
 
@@ -125,24 +106,6 @@ function ClientsCommerciaux({ status }) {
                     </div>
                 </div>
 
-                {/* Filtre par provenance */}
-                <div className="devis__toolbar">
-                    <div />
-                    <Select value={source} onValueChange={setSource}>
-                        <SelectTrigger className="devis__status-filter">
-                            <SelectValue placeholder="Filtrer par provenance" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value={ALL_SOURCES}>Toutes les provenances</SelectItem>
-                                {Object.entries(CLIENT_SOURCES).map(([value, label]) => (
-                                    <SelectItem key={value} value={value}>{label}</SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                </div>
-
                 {/* Tableau */}
                 <div className="produits__table">
                     <Table>
@@ -155,7 +118,6 @@ function ClientsCommerciaux({ status }) {
                                 <TableHead>Email</TableHead>
                                 <TableHead>Numéro de téléphone</TableHead>
                                 <TableHead>Adresse</TableHead>
-                                <TableHead>Provenance</TableHead>
                                 <TableHead className="devis__center">Statut</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -163,12 +125,12 @@ function ClientsCommerciaux({ status }) {
                             {/* Aucun client */}
                             {clients.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={9} className="produits__empty">{text.empty}</TableCell>
+                                    <TableCell colSpan={8} className="produits__empty">{text.empty}</TableCell>
                                 </TableRow>
                             )}
                             {/* Clients affichage */}
                             {clients.map((c) => (
-                                <TableRow key={c._id} className="cursor-pointer" onClick={() => navigate(`/clients-commerciaux/${c._id}`)}>
+                                <TableRow key={c._id}>
                                     {/* nom et prénom */}
                                     <TableCell>
                                         <div className="client__name">
@@ -181,17 +143,7 @@ function ClientsCommerciaux({ status }) {
                                     {/* poste */}
                                     <TableCell>{c.position || '-'}</TableCell>
                                     {/* entreprise */}
-                                    <TableCell>
-                                        {c.companyId?._id ? (
-                                            <Link
-                                                to={`/entreprises/${c.companyId._id}`}
-                                                className="hover:underline"
-                                                onClick={(e) => e.stopPropagation()}
-                                            >
-                                                {c.companyId.name}
-                                            </Link>
-                                        ) : '-'}
-                                    </TableCell>
+                                    <TableCell>{c.companyId?.name || '-'}</TableCell>
                                     {/* secteurs d'activité de l'entreprise (elle peut en avoir plusieurs) */}
                                     <TableCell>
                                         {c.companyId?.activitySectorIds?.length > 0
@@ -206,13 +158,6 @@ function ClientsCommerciaux({ status }) {
                                     <TableCell>{c.phone || '-'}</TableCell>
                                     {/* adresse */}
                                     <TableCell>{c.address || '-'}</TableCell>
-                                    {/* provenance (+ précision en dessous) */}
-                                    <TableCell>
-                                        <Badge variant="outline">{CLIENT_SOURCES[c.source] || 'Non renseignée'}</Badge>
-                                        {c.sourceDetail && (
-                                            <div className="text-xs text-muted-foreground mt-1">{c.sourceDetail}</div>
-                                        )}
-                                    </TableCell>
                                     {/* statut actif / inactif */}
                                     <TableCell className="devis__center">
                                         <Badge className={c.isActive ? 'client__status--active' : 'client__status--inactive'}>

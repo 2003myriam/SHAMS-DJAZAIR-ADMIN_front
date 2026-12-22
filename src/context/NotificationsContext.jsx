@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import io from 'socket.io-client'
 import { toast } from 'sonner'
-import { useAuthStore } from '@/stores/auth-store'
 
 // Le "conteneur" partagé : par défaut, une liste vide
 const NotificationsContext = createContext([])
@@ -16,15 +15,10 @@ export function NotificationsProvider({ children }) {
     const [unreadVersion, setUnreadVersion] = useState(0)
     const refreshUnread = () => setUnreadVersion((v) => v + 1)
 
-    // le token de la personne connectée : il permet de recevoir aussi ses notifications personnelles
-    // (ex : l'ingénieur affecté à une intervention). Connexion / déconnexion -> on se reconnecte.
-    const accessToken = useAuthStore((s) => s.auth.accessToken)
-
     // ==== AFFICHAGE DES NOTIFICATIONS ========
     useEffect(() => {
         // socket io doit se connecter au backend
-        const token = accessToken || localStorage.getItem('token') || ''
-        const socket = io(import.meta.env.VITE_API_URL, token ? { auth: { token } } : {})
+        const socket = io(import.meta.env.VITE_API_URL)
 
         // connect est un événement interne de Socket.IO :
         // il signifie juste « je suis connecté ». Il ne transporte aucune donnée
@@ -56,7 +50,7 @@ export function NotificationsProvider({ children }) {
             socket.off('notification')
             socket.disconnect()
         }
-    }, [accessToken])
+    }, [])
 
     // On rend la liste des notifications disponible à tous les composants enfants
     return (

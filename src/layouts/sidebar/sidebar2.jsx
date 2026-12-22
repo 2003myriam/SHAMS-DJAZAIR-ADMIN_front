@@ -4,12 +4,11 @@ import { Search } from 'lucide-react'
 import { Menu, MenuItem, Sidebar } from 'react-pro-sidebar'
 import { Link, useLocation } from 'react-router-dom'
 import { useSidebar } from '@/components/ui/sidebar'
-import { canSeeItem, findActiveItem, MENU_ITEMS2 } from '@/layouts/data/sidebar-data'
-import { useAuthStore } from '@/stores/auth-store'
+import { findActiveItem, MENU_ITEMS2 } from '@/layouts/data/sidebar-data'
 import './sidebar2.css'
 
 // Sidebar de texte : liens de la section choisie dans Sidebar1
-export function Sidebar2({ selected, commandesCount, devisCount, auditsCount, todoCount }) {
+export function Sidebar2({ selected, commandesCount, devisCount, auditsCount }) {
   const { pathname } = useLocation()
   // ouverture / fermeture gérées par le SidebarProvider
   // (bouton du header, Ctrl+B)
@@ -19,8 +18,7 @@ export function Sidebar2({ selected, commandesCount, devisCount, auditsCount, to
   const active = findActiveItem(pathname)?.key
   const isOpen = isMobile ? openMobile : open
 
-  const role = useAuthStore((s) => s.auth.user?.role)
-  const items = MENU_ITEMS2.filter((item) => item.parent === selected && canSeeItem(item, role)).filter(
+  const items = MENU_ITEMS2.filter((item) => item.parent === selected).filter(
     (item) => item.label.toLowerCase().includes(search.toLowerCase())
   )
 
@@ -59,12 +57,8 @@ export function Sidebar2({ selected, commandesCount, devisCount, auditsCount, to
               <span className="notification-badge">{commandesCount}</span>
             )}
 
-            {item.key === 'Pipeline' && devisCount > 0 && (
+            {item.key === 'quote' && devisCount > 0 && (
               <span className="notification-badge">{devisCount}</span>
-            )}
-
-            {item.key === 'InterventionsToDo' && todoCount > 0 && (
-              <span className="notification-badge">{todoCount}</span>
             )}
 
             {item.key === 'audit' && auditsCount > 0 && (

@@ -11,7 +11,6 @@ const permissions = {
     categories: ["read", "create", "update", "delete"],
     customers: ["read", "create", "update", "delete"],
     audits: ["read", "create", "update", "delete"],
-    interventions: ["read", "create", "update", "delete"],
   },
 
   sales_manager: {
@@ -25,7 +24,6 @@ const permissions = {
     categories: ["read", "create", "update"],
     customers: ["read", "create", "update"],
     audits: ["read", "create", "update"],
-    interventions: ["read", "create", "update"],
   },
 
   sales: {
@@ -39,7 +37,6 @@ const permissions = {
     categories: ["read", "create", "update"],
     customers: ["read", "create", "update"],
     audits: ["read", "create", "update"],
-    interventions: ["read", "create", "update"],
   },
 
   engineer: {
@@ -53,7 +50,6 @@ const permissions = {
     categories: ["read"],
     customers: ["read"],
     audits: ["read"],
-    interventions: ["read", "update"],
   },
 
   customer: {
@@ -67,7 +63,6 @@ const permissions = {
     categories: [],
     customers: [],
     audits: [],
-    interventions: [],
   },
 };
 

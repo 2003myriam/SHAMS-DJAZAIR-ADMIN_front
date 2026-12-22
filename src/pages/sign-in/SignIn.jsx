@@ -71,9 +71,7 @@ export function SignIn() {
         <CardHeader>
           <CardTitle>Se connecter</CardTitle>
           <CardDescription>
-            {searchParams.get('expired')
-              ? 'Votre session a expiré : reconnectez-vous pour reprendre là où vous en étiez.'
-              : 'Saisissez votre email et votre mot de passe.'}
+            Saisissez votre email et votre mot de passe.
           </CardDescription>
         </CardHeader>
         <CardContent>

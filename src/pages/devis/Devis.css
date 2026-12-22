@@ -1,9 +1,7 @@
 /*
- * Styles communs des pages en liste (tableau, filtres, pagination) :
- * audits, clients, commandes, contacts, pipeline, fournisseurs, notifications.
- * (anciennement pages/devis/Devis.css)
+ * Styles de la page Demandes de devis.
  */
-@reference './index.css';
+@reference '../../styles/index.css';
 
 /* ================= TABLEAU ================= */
 /* Colonnes centrées (date, détail) */

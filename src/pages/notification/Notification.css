@@ -134,13 +134,7 @@
   color: #2563eb;
 }
 
-.notif__icon--intervention {
-  background: color-mix(in srgb, #0d9488 14%, transparent);
-  color: #0d9488;
-}
-
-.notif__icon--devis,
-.notif__icon--demande {
+.notif__icon--devis {
   background: color-mix(in srgb, #d97706 14%, transparent);
   color: #d97706;
 }

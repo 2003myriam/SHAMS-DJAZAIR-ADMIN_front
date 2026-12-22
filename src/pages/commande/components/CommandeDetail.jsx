@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { OrderStatusBadge, PaymentStatusBadge } from "./StatusBadge"
 // mêmes styles que le détail d'un devis
-import "./CommandeDetail.css"
+import "../../devis/components/DevisDetail.css"
 
 // Initiales du client pour l'avatar (ex : Jean Dupont -> JD)
 const getInitials = (firstName, lastName) =>
