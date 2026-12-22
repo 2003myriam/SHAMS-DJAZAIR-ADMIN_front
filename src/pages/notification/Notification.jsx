@@ -62,11 +62,11 @@ const NOTIF_TYPES = {
         icon: Wrench,
         link: (id) => `/interventions/${id}`,
     },
-    // ancienne demande de devis (pas encore reprise) : recherche de l'email dans le pipeline
+    // demande de devis envoyée depuis le site : ouvre la page Demande de devis
     devis: {
         label: "Devis",
         icon: FileText,
-        link: (id, related) => (related?.email ? `/demandes?search=${encodeURIComponent(related.email)}` : "/demandes"),
+        link: (id, related) => listLink("/devis", id, related?.email),
     },
     audit: {
         label: "Audit",

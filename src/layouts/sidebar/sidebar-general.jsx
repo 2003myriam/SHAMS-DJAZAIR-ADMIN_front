@@ -40,10 +40,11 @@ export function SidebarGeneral() {
   }, [unreadVersion])
   // Compteur des notif 
   const commandesCount = notifications.filter(notife => notife.type === "commande" && notife.isRead === false).length
-  // demandes du site (nouvelles : "demande", anciennes : "devis") -> pastille sur "Pipeline des demandes"
-  const devisCount = notifications.filter(notife => (notife.type === "demande" || notife.type === "devis") && notife.isRead === false).length
+  // demandes de devis du site -> pastille sur "Demande de devis" ; demandes du pipeline -> pastille sur "Pipeline des demandes"
+  const devisCount = notifications.filter(notife => notife.type === "devis" && notife.isRead === false).length
+  const demandesCount = notifications.filter(notife => notife.type === "demande" && notife.isRead === false).length
   const auditsCount = notifications.filter(notife => notife.type === "audit" && notife.isRead === false).length
-  const totalCommandes = commandesCount + devisCount + auditsCount
+  const totalCommandes = commandesCount + devisCount + demandesCount + auditsCount
 
   // pastille « À traiter » (interventions) : rechargée à chaque page et à chaque notification
   const role = useAuthStore((s) => s.auth.user?.role)
@@ -63,7 +64,7 @@ export function SidebarGeneral() {
       {/* Sidebar1 reçoit la fonction pour modifier selected */}
       <Sidebar1 selected={selected} setSelected={setSelected} totalCommandes={totalCommandes} todoCount={todoCount} />
       {/* Sidebar2 reçoit la valeur actuelle */}
-      <Sidebar2 selected={selected} commandesCount={commandesCount} devisCount={devisCount} auditsCount={auditsCount} todoCount={todoCount} />
+      <Sidebar2 selected={selected} commandesCount={commandesCount} devisCount={devisCount} demandesCount={demandesCount} auditsCount={auditsCount} todoCount={todoCount} />
     </>
   )
 }

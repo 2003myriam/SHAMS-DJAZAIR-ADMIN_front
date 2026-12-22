@@ -1,6 +1,6 @@
 // Toutes les routes de l'application (react-router-dom).
 // Pour ajouter une page : créer le composant dans src/pages puis ajouter une <Route> ici.
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Toaster } from './components/ui/sonner'
 // Context des notifications (Socket.IO)
 import { NotificationsProvider } from '@/context/NotificationsContext'
@@ -13,6 +13,7 @@ import { SignIn } from '@/pages/sign-in/SignIn'
 import { ChangePassword } from '@/pages/change-password/ChangePassword'
 import { Produits } from '@/pages/products/Produits'
 import Marque from './pages/marques/Marque'
+import Devis from './pages/devis/Devis'
 import Audits from './pages/audits/Audits'
 import AuditDetailPage from './pages/audits/AuditDetailPage'
 import Commande from './pages/commande/Commande'
@@ -38,12 +39,6 @@ import InterventionsSuivi from './pages/interventions/InterventionsSuivi'
 import NouvelleIntervention from './pages/interventions/NouvelleIntervention'
 import InterventionDetail from './pages/interventions/InterventionDetail'
 
-// /devis?search=email -> /demandes?search=email (anciens liens, favoris)
-function RedirectToPipeline() {
-  const search = new URLSearchParams(useLocation().search).get('search')
-  return <Navigate to={search ? `/demandes?search=${encodeURIComponent(search)}` : '/demandes'} replace />
-}
-
 export default function App() {
   return (
     // Le Provider entoure toute l'application :
@@ -60,8 +55,8 @@ export default function App() {
             <Route path='/' element={<Dashboard />} />
             <Route path='/produits' element={<Produits />} />
             <Route path='/marques' element={<Marque />} />
-            {/* ancienne page "Demande de devis" : remplacée par le pipeline (on garde la recherche éventuelle) */}
-            <Route path='/devis' element={<RedirectToPipeline />} />
+            {/* demandes de devis envoyées depuis le site */}
+            <Route path='/devis' element={<Devis />} />
             <Route path='/audits' element={<Audits />} />
             <Route path='/audits/:id' element={<AuditDetailPage />} />
             <Route path='/commande' element={<Commande />} />
