@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { ArrowLeft, ArrowRightLeft, Building2, Check, Mail, Pencil, Phone, Trash2, Wrench } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, Building2, Check, Mail, Pencil, Phone, ShoppingCart, Trash2, Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -23,6 +23,7 @@ import { OriginBadge, StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import { ProductsEditor } from './components/ProductsEditor'
 import { LinkClientCard } from './components/LinkClientCard'
+import { OrderStatusBadge, PaymentStatusBadge } from '../commande/components/StatusBadge'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import './Demandes.css'
@@ -282,6 +283,32 @@ function DemandeDetail() {
 
           {/* ===== Colonne latérale ===== */}
           <aside className="demande-detail__side">
+            {/* carte « Commande » : la commande du site liée (ses statuts suivent l'étape du pipeline) */}
+            {demande.orderId?._id && (
+              <section className="demande-card">
+                <h2 className="demande-card__title">Commande du site</h2>
+                <div className="grid gap-2 text-sm">
+                  <Link
+                    className="demande-contact font-medium hover:underline"
+                    to={`/commande?${new URLSearchParams({ id: demande.orderId._id, search: String(demande.orderId.orderNumber ?? '') })}`}
+                  >
+                    <ShoppingCart />Commande n°{demande.orderId.orderNumber}
+                  </Link>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Statut</span>
+                    <OrderStatusBadge status={demande.orderId.status} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Paiement</span>
+                    <PaymentStatusBadge status={demande.orderId.paymentStatus} />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Mise à jour automatique quand l'étape change. Le client voit ces statuts dans « Mes commandes ».
+                  </p>
+                </div>
+              </section>
+            )}
+
             {client ? (
             <section className="demande-card">
               <h2 className="demande-card__title">Client</h2>
