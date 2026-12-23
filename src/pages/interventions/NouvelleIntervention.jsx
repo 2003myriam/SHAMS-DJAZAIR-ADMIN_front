@@ -82,50 +82,103 @@ function NouvelleIntervention() {
   const presetAuditId = searchParams.get('audit')
   // contact d'une demande d'audit pas encore client : pré-remplit la création du client
   const [clientPrefill, setClientPrefill] = useState(null)
+
+  // ==========================================
+  // Ouvert depuis « Planifier l'audit » (?audit=<id>) :
+  // on récupère la demande d'audit et on pré-remplit le formulaire
+  // ==========================================
   useEffect(() => {
-    if (presetAuditId) {
-      // ?audit=<id> : ouvert depuis une demande d'audit -> catégorie, contexte, lieu, date souhaitée, client
-      axios
-        .get(`/audit-requests/${presetAuditId}`, { headers: authHeaders() })
-        .then(async (res) => {
-          const a = res.data.data || res.data
-          const site = a.site || {}
-          const address = [site.address, site.city, site.wilaya].filter(Boolean).join(', ')
-          const wanted = a.preferredDate ? new Date(a.preferredDate) : null
-          const lines = [
-            `Demande d'audit du site — ${a.companyName || ''}`.trim(),
-            a.auditTypes?.length ? `Type(s) : ${a.auditTypes.map((t) => auditTypeLabel(t, a)).join(', ')}` : '',
-            a.installation?.description ? `Installation : ${a.installation.description}` : '',
-            a.installation?.knownIssues ? `Problèmes constatés : ${a.installation.knownIssues}` : '',
-            a.message ? `Message du client : ${a.message}` : '',
-          ].filter(Boolean)
-          setForm((f) => ({
-            ...f,
-            category: 'audit_energetique',
-            context: f.context || lines.join('\n'),
-            location: f.location || address,
-            day: f.day || (wanted && wanted > new Date() ? toDayInput(wanted) : ''),
-            siteContactName: f.siteContactName || [a.firstName, a.lastName].filter(Boolean).join(' '),
-            siteContactPhone: f.siteContactPhone || a.phone || '',
-          }))
-          // le contact existe déjà comme client ? on le choisit, sinon on propose de le créer (pré-rempli)
-          const dup = await axios
-            .get(`/commercial-clients/duplicates`, { params: { email: a.email, phone: a.phone }, headers: authHeaders() })
-            .then((r) => r.data.data || [])
-            .catch(() => [])
-          if (dup.length === 1) return loadClient(dup[0]._id)
+    if (!presetAuditId) return // pas ouvert depuis un audit : rien à faire
+
+    const getAudit = async () => {
+      try {
+        const token = localStorage.getItem('token')
+
+        // 1. Récupérer la demande d'audit (GET /audit-requests/:id)
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/audit-requests/${presetAuditId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const audit = response.data.data
+
+        const fullName = `${audit.firstName || ''} ${audit.lastName || ''}`.trim()
+
+        // adresse complète : "adresse, ville, wilaya" (sans les champs vides)
+        const address = [audit.site?.address, audit.site?.city, audit.site?.wilaya].filter(Boolean).join(', ')
+
+        // 2. Contexte : une ligne par information remplie par le client
+        const lines = [`Demande d'audit du site — ${audit.companyName}`]
+        if (audit.auditTypes?.length > 0) {
+          const types = audit.auditTypes.map((type) => auditTypeLabel(type, audit))
+          lines.push(`Type(s) : ${types.join(', ')}`)
+        }
+        if (audit.installation?.description) lines.push(`Installation : ${audit.installation.description}`)
+        if (audit.installation?.knownIssues) lines.push(`Problèmes constatés : ${audit.installation.knownIssues}`)
+        if (audit.message) lines.push(`Message du client : ${audit.message}`)
+
+        // 3. Date souhaitée par le client : seulement si elle n'est pas déjà passée
+        let day = ''
+        if (audit.preferredDate && new Date(audit.preferredDate) > new Date()) {
+          day = toDayInput(new Date(audit.preferredDate))
+        }
+
+        // 4. Remplir le formulaire (sans écraser ce qui est déjà saisi)
+        setForm((prev) => ({
+          ...prev,
+          category: 'audit_energetique',
+          context: prev.context || lines.join('\n'),
+          location: prev.location || address,
+          day: prev.day || day,
+          siteContactName: prev.siteContactName || fullName,
+          siteContactPhone: prev.siteContactPhone || audit.phone || '',
+        }))
+
+        // 5. Chercher si ce contact existe déjà dans les clients (même email ou même téléphone)
+        let duplicates = []
+        try {
+          const duplicatesResponse = await axios.get(`${import.meta.env.VITE_API_URL}/commercial-clients/duplicates`, {
+            params: { email: audit.email, phone: audit.phone },
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          duplicates = duplicatesResponse.data.data || []
+        } catch {
+          // la recherche a échoué : on continue, le client pourra être créé ou cherché à la main
+          duplicates = []
+        }
+
+        if (duplicates.length === 1) {
+          // un seul client trouvé : on le choisit automatiquement
+          loadClient(duplicates[0]._id)
+        } else {
+          // aucun client (ou plusieurs) : on ouvre « Créer le client » pré-rempli
           setClientPrefill({
-            fullName: [a.firstName, a.lastName].filter(Boolean).join(' '),
-            email: a.email || '',
-            phone: a.phone || '',
-            position: a.jobTitle || '',
+            fullName,
+            email: audit.email || '',
+            phone: audit.phone || '',
+            position: audit.jobTitle || '',
             address,
             source: 'site_web',
+            // entreprise de l'audit : sélectionnée si elle existe déjà, sinon pré-remplit « Ajouter une entreprise »
+            // (pas d'email : l'audit contient seulement celui du contact)
+            company: {
+              name: audit.companyName || '',
+              address,
+              activitySectorIds: audit.activitySectorId ? [audit.activitySectorId._id] : [],
+            },
           })
           setClientSheetOpen(true)
-        })
-        .catch(() => toast.error("Demande d'audit introuvable."))
-    } else if (presetDemandeId) {
+        }
+      } catch (error) {
+        toast.error(error.response?.data?.message || "Impossible de récupérer la demande d'audit.")
+      }
+    }
+    getAudit()
+  }, [presetAuditId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ouvert depuis une demande (?demande=), un client (?client=) ou une entreprise (?company=)
+  useEffect(() => {
+    if (presetAuditId) return // déjà géré au-dessus
+
+    if (presetDemandeId) {
       axios
         .get(`${API}/demandes/${presetDemandeId}`, { headers: authHeaders() })
         .then((res) => {

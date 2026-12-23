@@ -56,14 +56,6 @@ function Card({ icon: Icon, title, children }) {
     )
 }
 
-// Nom de la personne assignée (objet populate, ou id à retrouver dans la liste des employés)
-const assigneeOf = (audit, employees) => {
-    const a = audit?.assignedTo
-    if (!a) return null
-    if (typeof a === 'object') return a
-    return employees.find((e) => e._id === a) || null
-}
-
 function AuditDetailPage() {
     const { id } = useParams()
     const navigate = useNavigate()
@@ -72,7 +64,6 @@ function AuditDetailPage() {
     const canPlan = usePermission('interventions', 'create')
 
     const [audit, setAudit] = useState(null)
-    const [employees, setEmployees] = useState([])
     const [loading, setLoading] = useState(true)
     const [notFound, setNotFound] = useState(false)
     // boîte de confirmation de suppression ouverte ou fermée
@@ -120,25 +111,6 @@ function AuditDetailPage() {
         getAudit()
     }, [id])
 
-    // ==========================================
-    // Employés (pour "Assigné à")
-    // ==========================================
-    useEffect(() => {
-        const getEmployees = async () => {
-            try {
-                const token = localStorage.getItem('token')
-                const response = await axios.get(`${import.meta.env.VITE_API_URL}/auth/employees`, {
-                    headers: { Authorization: `Bearer ${token}` },
-                })
-                setEmployees(response.data.data || [])
-            } catch {
-                // pas de permission "employees" : on garde seulement la personne déjà assignée
-                setEmployees([])
-            }
-        }
-        getEmployees()
-    }, [])
-
     if (loading) {
         return (
             <>
@@ -174,7 +146,6 @@ function AuditDetailPage() {
 
     const installation = audit.installation || {}
     const site = audit.site || {}
-    const assignee = assigneeOf(audit, employees)
     const isUrgent = audit.urgency === 'urgente' || audit.urgency === 'critique'
     const initials = `${audit.firstName?.[0] || ''}${audit.lastName?.[0] || ''}`.toUpperCase() || '?'
 
@@ -323,18 +294,11 @@ function AuditDetailPage() {
                             {canUpdate ? (
                                 <AuditSuivi
                                     audit={audit}
-                                    employees={employees}
                                     onUpdated={(updated) => setAudit((prev) => ({ ...prev, ...updated }))}
                                 />
                             ) : (
                                 <dl className="audit-page__grid audit-page__grid--single">
-                                    <Row label="Assigné à">
-                                        {assignee ? `${assignee.firstName || ''} ${assignee.lastName || ''}`.trim() : 'Non assigné'}
-                                    </Row>
-                                    <Row label="Date de l'audit">
-                                        {audit.scheduledDate ? formatLongDate(audit.scheduledDate) : 'Non planifiée'}
-                                    </Row>
-                                    <Row label="Notes internes">{audit.internalNotes}</Row>
+                                    <Row label="Notes internes">{audit.internalNotes || 'Aucune note'}</Row>
                                 </dl>
                             )}
                         </Card>

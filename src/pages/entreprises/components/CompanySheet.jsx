@@ -57,7 +57,8 @@ const toForm = (company) =>
         : EMPTY_FORM
 
 // company : null = création / une entreprise = modification
-export function CompanySheet({ open, onOpenChange, company, onCompanyCreated }) {
+// initialValues (facultatif) : champs pré-remplis à la création (ex : l'entreprise d'une demande d'audit)
+export function CompanySheet({ open, onOpenChange, company, initialValues, onCompanyCreated }) {
 
     const [form, setForm] = useState(EMPTY_FORM)
     // secteurs d'activité (pour les cases à cocher)
@@ -75,12 +76,16 @@ export function CompanySheet({ open, onOpenChange, company, onCompanyCreated }) 
         }
     }
 
-    // à chaque ouverture : formulaire vide (ajout) ou rempli (modification) + secteurs à jour
+    // à chaque ouverture : formulaire vide ou pré-rempli (ajout), ou rempli (modification) + secteurs à jour
     useEffect(() => {
         if (!open) return
-        setForm(toForm(company))
+        if (company) {
+            setForm(toForm(company))
+        } else {
+            setForm({ ...EMPTY_FORM, ...initialValues })
+        }
         getSectors()
-    }, [open, company])
+    }, [open, company, initialValues])
 
     // cocher / décocher un secteur
     const toggleSector = (id, checked) => {

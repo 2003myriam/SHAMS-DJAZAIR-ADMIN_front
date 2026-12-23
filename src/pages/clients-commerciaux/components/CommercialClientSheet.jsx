@@ -31,6 +31,7 @@ const EMPTY_FORM = {
 
 // status : "client" ou "prospect" -> pré-sélectionné selon la page ouverte
 // initialValues : champs pré-remplis (ex : le téléphone tapé dans la recherche de "Nouvelle demande")
+//   initialValues.company (facultatif) : { name, address, activitySectorIds } -> entreprise à retrouver ou à créer
 // onSave(client) : reçoit le client créé
 // onUseExisting(client) (facultatif) : « Utiliser ce client » quand un client identique existe déjà
 export function CommercialClientSheet({ open, onOpenChange, status, onSave, initialValues, onUseExisting }) {
@@ -77,7 +78,18 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave, init
           Authorization: `Bearer ${token}`
         }
       })
-      setCompanies(response.data.data || [])
+      const companiesList = response.data.data || []
+      setCompanies(companiesList)
+
+      // entreprise de la demande d'audit : si elle existe déjà (même nom), on la sélectionne
+      const companyName = initialValues?.company?.name?.trim().toLowerCase()
+      if (companyName) {
+        const existingCompany = companiesList.find((c) => c.name?.trim().toLowerCase() === companyName)
+        if (existingCompany) {
+          // on ne remplace pas une entreprise déjà choisie
+          setForm((prev) => ({ ...prev, companyId: prev.companyId || existingCompany._id }))
+        }
+      }
     } catch {
       toast.error("Impossible de récupérer les entreprises.")
     }
@@ -86,7 +98,9 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave, init
   // à chaque ouverture : formulaire vide + liste des entreprises à jour
   useEffect(() => {
     if (!open) return
-    setForm({ ...EMPTY_FORM, status, ...initialValues })
+    // "company" sert seulement à l'entreprise : on ne le met pas dans le formulaire du client
+    const { company: _company, ...clientValues } = initialValues || {}
+    setForm({ ...EMPTY_FORM, status, ...clientValues })
     getCompanies()
   }, [open, status, initialValues])
 
@@ -257,7 +271,11 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave, init
             </div>
             {/* ======== Entreprise introuvable =========== */}
             <div className="commercial-sheet__company-missing">
-              <p className="commercial-sheet__company-missing-text">Entreprise introuvable ?</p>
+              <p className="commercial-sheet__company-missing-text">
+                {initialValues?.company?.name && companies.length > 0 && !form.companyId
+                  ? `« ${initialValues.company.name} » n'existe pas encore.`
+                  : 'Entreprise introuvable ?'}
+              </p>
               <Button
                 type="button"
                 variant="outline"
@@ -372,6 +390,7 @@ export function CommercialClientSheet({ open, onOpenChange, status, onSave, init
       <CompanySheet
         open={companySheetOpen}
         onOpenChange={setCompanySheetOpen}
+        initialValues={initialValues?.company}
         onCompanyCreated={handleCompanyCreated}
       />
 
