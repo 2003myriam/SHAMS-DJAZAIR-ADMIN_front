@@ -298,8 +298,8 @@ export function CalculImportEditor() {
                 {showWeight && <th className="text-end">Poids unit. (kg)</th>}
                 {perLine && <th className="text-end">Livraison ligne ({form.transportInDZD ? 'DA' : cur})</th>}
                 {!form.markupAll && <th className="text-end">Majoration (%)</th>}
-                <th className="text-end">Total {cur}</th><th className="text-end">En DA</th><th className="text-end">TVA (DA)</th>
-                <th className="text-end">Livraison (DA)</th><th className="text-end">Coût total (DA)</th><th className="text-end">Coût unitaire (DA)</th>
+                <th className="text-end">Prix × qté ({cur})</th><th className="text-end">TVA ({cur})</th><th className="text-end">Livraison ({form.transportInDZD ? 'DA' : cur})</th>
+                <th className="text-end">Total {cur}</th><th className="text-end">Coût total (DA)</th><th className="text-end">Coût unitaire (DA)</th>
                 <th className="text-end">Prix unit. HT (DA)</th><th className="text-end pe-3">Total HT (DA)</th><th />
               </tr>
             </thead>
@@ -316,9 +316,9 @@ export function CalculImportEditor() {
                     {perLine && <td><Input className="h-8 w-28 text-end" inputMode="decimal" value={l.transport} placeholder="0,00" onChange={setLine(i, 'transport')} /></td>}
                     {!form.markupAll && <td><Input className="h-8 w-20 text-end" inputMode="decimal" value={l.markup} placeholder="0" onChange={setLine(i, 'markup')} /></td>}
                     <td className="text-end whitespace-nowrap">{r ? formatDA(r.foreignTotal) : '—'}</td>
-                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.goodsDA) : '—'}</td>
-                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.vatDA) : '—'}</td>
-                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.shipDA) : '—'}</td>
+                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.vatForeign) : '—'}</td>
+                    <td className="text-end whitespace-nowrap">{r ? formatDA(form.transportInDZD ? r.shipDA : r.shipForeign) : '—'}</td>
+                    <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.totalForeign) : '—'}</td>
                     <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.landedDA) : '—'}</td>
                     <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.unitLandedDA) : '—'}</td>
                     <td className="text-end whitespace-nowrap font-semibold">{r ? formatDA(r.unitPriceDA) : '—'}</td>
@@ -339,15 +339,17 @@ export function CalculImportEditor() {
           <div className="rounded-lg border bg-card p-4">
             {!result ? <p className="text-sm text-muted-foreground">{read?.error}</p> : (
               <dl className="pricing-summary__totals invoice-totals">
-                <dt>Marchandises</dt><dd>{formatDA(result.goodsForeign)} {cur} = {formatDA(result.goodsDA)} DA</dd>
-                <dt>TVA du fournisseur</dt><dd>{formatDA(result.vatDA)} DA</dd>
-                <dt>Livraison</dt><dd>{formatDA(result.transportDA)} DA</dd>
+                <dt>Marchandises</dt><dd>{formatDA(result.goodsForeign)} {cur}</dd>
+                <dt>TVA du fournisseur</dt><dd>{formatDA(result.vatForeign)} {cur}</dd>
+                {form.transportInDZD
+                  ? <><dt className="is-strong">Total {cur}</dt><dd className="is-strong">{formatDA(result.totalForeign)} {cur}</dd><dt>Livraison</dt><dd>{formatDA(result.shipDA)} DA</dd></>
+                  : <><dt>Livraison</dt><dd>{formatDA(result.shipForeign)} {cur}</dd><dt className="is-strong">Total {cur}</dt><dd className="is-strong">{formatDA(result.totalForeign)} {cur}</dd></>}
                 <dt className="is-strong">Coût de revient total</dt><dd className="is-strong">{formatDA(result.totalDA)} DA</dd>
                 <dt>Majoration</dt><dd>{formatDA(result.saleDA - result.totalDA)} DA</dd>
                 <dt className="is-strong">Prix de vente total HT</dt><dd className="is-strong">{formatDA(result.saleDA)} DA</dd>
               </dl>
             )}
-            <p className="mt-2 text-xs text-muted-foreground">Chaque montant en devise est converti une seule fois, arrondi au centime. La livraison générale est répartie au centime près : la somme des articles = le total.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Le total en devise de chaque article est converti une seule fois, arrondi au centime. La livraison générale est répartie au centime près : la somme des articles = le total.</p>
           </div>
         </div>
       </Main>

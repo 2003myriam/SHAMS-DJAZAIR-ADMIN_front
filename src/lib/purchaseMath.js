@@ -36,31 +36,33 @@ export const allocate = (total, keys) => {
 // TVA étrangère sur l'article seulement ; livraison générale (répartie) ou par ligne (montant de la ligne).
 // (lignes invalides : à vérifier avant l'appel ; le serveur refuse de toute façon)
 export const computeLandedCost = ({ rateMicro, vatBp, method, shippingMode, transport, lines }) => {
-  const toDA = (amount, inDZD) => (inDZD ? amount : mulDivRound(amount, rateMicro, RATE_SCALE))
-  const rows = lines.map((l) => {
+  const inDZD = transport.inDZD
+  const base = lines.map((l) => {
     const foreignTotal = lineTotalOf(l.unitPrice, l.quantity)
-    const goodsDA = toDA(foreignTotal, false)
-    return { foreignTotal, goodsDA, vatDA: mulDivRound(goodsDA, vatBp, 10000), markupBp: l.markupBp ?? 0 }
+    return { foreignTotal, vatForeign: mulDivRound(foreignTotal, vatBp, 10000), markupBp: l.markupBp ?? 0 }
   })
   let ships
-  if (shippingMode === 'ligne') ships = lines.map((l) => toDA(l.transport ?? 0, transport.inDZD))
+  if (shippingMode === 'ligne') ships = lines.map((l) => l.transport ?? 0)
   else {
     let keys
-    if (method === 'valeur') keys = rows.map((l) => BigInt(l.goodsDA))
+    if (method === 'valeur') keys = base.map((l) => BigInt(l.foreignTotal))
     else if (method === 'quantite') keys = lines.map((l) => BigInt(q1000Of(l.quantity)))
     else keys = lines.map((l) => BigInt(q1000Of(l.quantity)) * BigInt(Math.round((l.unitWeight || 0) * 1000)))
-    ships = allocate(toDA(transport.amount, transport.inDZD), keys)
+    ships = allocate(transport.amount, keys)
   }
-  const out = rows.map((l, i) => {
-    const landedDA = l.goodsDA + l.vatDA + ships[i]
+  const out = base.map((l, i) => {
+    const shipForeign = inDZD ? 0 : ships[i]
+    const shipDA = inDZD ? ships[i] : 0
+    const totalForeign = l.foreignTotal + l.vatForeign + shipForeign
+    const landedDA = mulDivRound(totalForeign, rateMicro, RATE_SCALE) + shipDA
     const unitLandedDA = mulDivRound(landedDA, 1000, q1000Of(lines[i].quantity))
     const unitPriceDA = priceFromMarkup(unitLandedDA, l.markupBp)
-    return { ...l, shipDA: ships[i], landedDA, unitLandedDA, unitPriceDA, saleDA: lineTotalOf(unitPriceDA, lines[i].quantity) }
+    return { ...l, shipForeign, shipDA, totalForeign, landedDA, unitLandedDA, unitPriceDA, saleDA: lineTotalOf(unitPriceDA, lines[i].quantity) }
   })
   const total = (k) => out.reduce((s, l) => s + l[k], 0)
   return {
-    goodsForeign: total('foreignTotal'), goodsDA: total('goodsDA'), vatDA: total('vatDA'), transportDA: total('shipDA'),
-    totalDA: total('landedDA'), saleDA: total('saleDA'), lines: out,
+    goodsForeign: total('foreignTotal'), vatForeign: total('vatForeign'), shipForeign: total('shipForeign'), shipDA: total('shipDA'),
+    totalForeign: total('totalForeign'), totalDA: total('landedDA'), saleDA: total('saleDA'), lines: out,
   }
 }
 
