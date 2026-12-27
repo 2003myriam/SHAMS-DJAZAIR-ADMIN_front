@@ -196,7 +196,11 @@ function HolidaysCard({ canEdit }) {
   const [saving, setSaving] = useState(false)
   useEffect(() => {
     axios.get(`${API}/settings/holidays`, { headers: authHeaders() })
-      .then((res) => setList(res.data.data))
+      .then((res) => {
+        setList(res.data.data)
+        // lien « Jours fériés » du menu : on descend jusqu'à cette partie
+        if (window.location.hash === '#jours-feries') setTimeout(() => document.getElementById('jours-feries')?.scrollIntoView({ behavior: 'smooth' }), 100)
+      })
       .catch(() => setList([]))
   }, [])
   const save = async (next) => {
@@ -220,7 +224,7 @@ function HolidaysCard({ canEdit }) {
   }
   const fr = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
   return (
-    <section className="demande-card mt-4">
+    <section id="jours-feries" className="demande-card mt-4 scroll-mt-4">
       <h2 className="demande-card__title">Jours fériés</h2>
       <p className="text-sm text-muted-foreground">Retirés des délais de livraison (comptés en jours ouvrables ; vendredi et samedi ne comptent jamais).</p>
       {!list ? <p className="text-sm text-muted-foreground">Chargement...</p> : (

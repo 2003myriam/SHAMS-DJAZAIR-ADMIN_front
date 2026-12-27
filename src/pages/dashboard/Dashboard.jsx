@@ -144,6 +144,44 @@ export function Dashboard() {
           </section>
         )}
 
+        {/* ===== alertes : commandes en retard de livraison, bons d'achat sans réponse ===== */}
+        {data?.alerts?.lateOrders?.length > 0 && (
+          <section className="suivi-section">
+            <h2 className="intervention-section-title">Commandes en retard de livraison ({data.alerts.lateOrders.length})</h2>
+            <div className="grid gap-2">
+              {data.alerts.lateOrders.map((o) => (
+                <Link key={o.demandeId} to={`/demandes/${o.demandeId}`} className="suivi-row myday-row">
+                  <span className="suivi-row__main">
+                    <span className="suivi-row__top">
+                      <span className="intervention-card__number">{o.number}</span>
+                      <span className="intervention-late-badge">En retard de {o.daysLate} j ouvrable{o.daysLate > 1 ? 's' : ''}</span>
+                    </span>
+                    <span className="intervention-card__line">{o.clientName} · BC {o.poNumber} · livraison prévue le {o.dueDay.split('-').reverse().join('/')}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        {data?.alerts?.unansweredPOs?.length > 0 && (
+          <section className="suivi-section">
+            <h2 className="intervention-section-title">Bons d'achat sans réponse du fournisseur ({data.alerts.unansweredPOs.length})</h2>
+            <div className="grid gap-2">
+              {data.alerts.unansweredPOs.map((o) => (
+                <Link key={o._id} to={`/demandes/${o.demandeId}`} className="suivi-row myday-row">
+                  <span className="suivi-row__main">
+                    <span className="suivi-row__top">
+                      <span className="intervention-card__number">{o.number}</span>
+                      <span className="intervention-late-badge">Envoyé il y a {o.days} j ouvrables</span>
+                    </span>
+                    <span className="intervention-card__line">{o.party.name} · demande {o.demandeNumber} · à relancer</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* ===== interventions du jour ===== */}
         {today.length > 0 && (
           <section className="suivi-section">

@@ -16,3 +16,10 @@ export function StaleDot({ demande, withLabel = false }) {
     </span>
   )
 }
+
+// badge rouge : délai de livraison dépassé (jours ouvrables depuis la réception du BC client)
+export function LateBadge({ demande }) {
+  if (!demande.late) return null
+  const n = demande.late.daysLate
+  return <span className="intervention-late-badge" title={`Livraison prévue au plus tard le ${demande.late.dueDay.split('-').reverse().join('/')}`}>En retard{n > 0 ? ` de ${n} j` : ''}</span>
+}

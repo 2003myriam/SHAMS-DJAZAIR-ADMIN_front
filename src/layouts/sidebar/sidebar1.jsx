@@ -5,21 +5,18 @@ import logo from '@/assets/logo.png'
 import { useSidebar } from '@/components/ui/sidebar'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { MENU_ITEMS, findActiveItem, firstPageOf, sectionHasItems } from '@/layouts/data/sidebar-data'
-import { usePermission } from '@/hooks/usePermission'
 import { useAuthStore } from '@/stores/auth-store'
 import './sidebar1.css'
 
 // Sidebar d'icônes : choisit la section affichée dans Sidebar2
 export function Sidebar1({ selected, setSelected, totalCommandes, todoCount }) {
   const { isMobile, setOpen, setOpenMobile } = useSidebar()
-  // la section Employés n'est visible que pour ceux qui peuvent créer un employé (admin)
-  const canCreateEmployee = usePermission('employees', 'create')
   const role = useAuthStore((s) => s.auth.user?.role)
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // + une section sans aucun lien autorisé pour ce rôle n'est pas affichée
   const menuItems = MENU_ITEMS.filter(
-    (item) => (item.key !== 'Employees' || canCreateEmployee) && sectionHasItems(item.key, role)
+    (item) => sectionHasItems(item.key, role)
   )
 
   const handleSelect = (key) => {

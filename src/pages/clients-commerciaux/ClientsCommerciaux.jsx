@@ -36,7 +36,7 @@ const PAGE_TEXT = {
     },
 }
 
-function ClientsCommerciaux({ status }) {
+function ClientsCommerciaux({ status, tabs = null }) {
     // un clic sur une ligne ouvre la fiche du client
     const navigate = useNavigate()
 
@@ -112,7 +112,7 @@ function ClientsCommerciaux({ status }) {
                 {/* Titre */}
                 <div className="produits__top">
                     <div>
-                        <h1 className="produits__title">{text.title}</h1>
+                        <h1 className="produits__title">{tabs ? 'Clients et prospects' : text.title}</h1>
                         <p className="produits__subtitle">{text.subtitle}</p>
                     </div>
                     <div className="produits__toolbar">
@@ -124,6 +124,8 @@ function ClientsCommerciaux({ status }) {
                         )}
                     </div>
                 </div>
+
+                {tabs}
 
                 {/* Filtre par provenance */}
                 <div className="devis__toolbar">

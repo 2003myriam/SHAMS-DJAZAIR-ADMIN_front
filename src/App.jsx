@@ -1,6 +1,6 @@
 // Toutes les routes de l'application (react-router-dom).
 // Pour ajouter une page : créer le composant dans src/pages puis ajouter une <Route> ici.
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { Toaster } from './components/ui/sonner'
 // Context des notifications (Socket.IO)
 import { NotificationsProvider } from '@/context/NotificationsContext'
@@ -47,6 +47,20 @@ import { CalculImportEditor, CalculImportList } from './pages/finance/CalculImpo
 import PurchaseOrdersPage from './pages/achats/PurchaseOrders'
 
 // /devis?search=email -> /demandes?search=email (anciens liens, favoris)
+// Clients et prospects : une page, deux onglets (?onglet=prospects)
+function ClientsProspects() {
+  const [params, setParams] = useSearchParams()
+  const status = params.get('onglet') === 'prospects' ? 'prospect' : 'client'
+  const tab = (value, label) => (
+    <button type='button' onClick={() => setParams(value === 'client' ? {} : { onglet: 'prospects' }, { replace: true })}
+      className={`border-b-2 px-4 py-2 text-sm font-medium ${status === value ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+      {label}
+    </button>
+  )
+  const tabs = <div className='mb-4 flex border-b'>{tab('client', 'Clients')}{tab('prospect', 'Prospects')}</div>
+  return <ClientsCommerciaux key={status} status={status} tabs={tabs} />
+}
+
 function RedirectToPipeline() {
   const search = new URLSearchParams(useLocation().search).get('search')
   return <Navigate to={search ? `/demandes?search=${encodeURIComponent(search)}` : '/demandes'} replace />
@@ -87,8 +101,8 @@ export default function App() {
             <Route path='/employes/:id/modifier' element={<ModifierEmploye />} />
 
             {/* même page, le status change (key pour repartir de zéro en changeant de page) */}
-            <Route path='/clients-commerciaux' element={<ClientsCommerciaux key='client' status='client' />} />
-            <Route path='/prospects' element={<ClientsCommerciaux key='prospect' status='prospect' />} />
+            <Route path='/clients-commerciaux' element={<ClientsProspects />} />
+            <Route path='/prospects' element={<Navigate to='/clients-commerciaux?onglet=prospects' replace />} />
             {/* fiche d'un client ou d'un prospect, avec ses demandes */}
             <Route path='/clients-commerciaux/:id' element={<ClientFiche />} />
 

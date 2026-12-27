@@ -23,7 +23,7 @@ import {
   clientName, companyName, formatDate, isDueToday, timeAgo,
 } from './pipeline'
 import { useDebounced } from './useDebounced'
-import { StageBadge, StaleDot } from './components/StageBadge'
+import { LateBadge, StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import '../products/Produits.css'
 import '@/styles/list-page.css'
@@ -385,7 +385,7 @@ function Demandes() {
                       <TableCell>
                         <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
                           {timeAgo(d.lastActivityAt)}
-                          <StaleDot demande={d} />
+                          <StaleDot demande={d} /><LateBadge demande={d} />
                         </span>
                       </TableCell>
                     </TableRow>
@@ -512,7 +512,7 @@ function BoardColumn({ phase, demandes, showOwner, canUpdate, onOpen, onMove, on
           >
             <div className="pipeline-card__top">
               <span className="pipeline-card__number">{d.number}</span>
-              <StaleDot demande={d} />
+              <StaleDot demande={d} /><LateBadge demande={d} />
               {canUpdate && (
                 <button
                   type="button"

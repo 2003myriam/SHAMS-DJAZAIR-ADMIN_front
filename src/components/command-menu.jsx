@@ -17,7 +17,7 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command'
-import { MENU_ITEMS, MENU_ITEMS2, canSeeItem } from '@/layouts/data/sidebar-data'
+import { MENU_ITEMS, MENU_ITEMS2, canSeeItem, sectionVisible } from '@/layouts/data/sidebar-data'
 import { ScrollArea } from '@/components/ui/scroll-area'
 
 const EMPTY = { clients: [], companies: [], demandes: [], interventions: [] }
@@ -97,7 +97,7 @@ export function CommandMenu() {
           )}
 
           {MENU_ITEMS.map((group) => {
-            const items = MENU_ITEMS2.filter((it) => it.parent === group.key && canSeeItem(it, role))
+            const items = sectionVisible(group.key, role) ? MENU_ITEMS2.filter((it) => it.parent === group.key && canSeeItem(it, role)) : []
             if (!items.length) return null
             return (
               <CommandGroup key={group.key} heading={group.label}>
