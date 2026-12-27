@@ -84,18 +84,17 @@ export function CalculImportList() {
 // ------------------------------------------------------------
 // Éditeur
 // ------------------------------------------------------------
-const emptyLine = () => ({ designation: '', reference: '', quantity: '1', unitPrice: '', unitWeight: '', transport: '', markup: '', demandeLineId: null })
+const emptyLine = () => ({ designation: '', reference: '', quantity: '1', unitPrice: '', unitWeight: '', transport: '', demandeLineId: null })
 const blank = () => ({
   title: '', party: null, date: todayDZ(), currency: 'EUR', rate: '', vat: '20', method: 'valeur', shippingMode: 'general',
-  transport: '', transportInDZD: false, markupAll: true, markup: '', lines: [emptyLine()], note: '',
+  transport: '', transportInDZD: false, lines: [emptyLine()], note: '',
 })
 const fromDoc = (d) => ({
   title: d.title, party: d.party ? { kind: d.party.kind, id: d.party.id, name: d.party.name } : null,
   date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date(d.date)),
   currency: d.currency, rate: formatRateMicro(d.rateMicro), vat: toInputPercent(d.vatBp), method: d.method, shippingMode: d.shippingMode || 'general',
   transport: d.transport.amount ? toInputDA(d.transport.amount) : '', transportInDZD: d.transport.inDZD,
-  markupAll: d.markupAll ?? true, markup: d.markupBp ? toInputPercent(d.markupBp) : '',
-  lines: d.lines.map((l) => ({ designation: l.designation, reference: l.reference || '', quantity: String(l.quantity).replace('.', ','), unitPrice: toInputDA(l.unitPrice), unitWeight: l.unitWeight == null ? '' : String(l.unitWeight).replace('.', ','), transport: l.transport ? toInputDA(l.transport) : '', markup: l.markupBp ? toInputPercent(l.markupBp) : '', demandeLineId: l.demandeLineId || null })),
+  lines: d.lines.map((l) => ({ designation: l.designation, reference: l.reference || '', quantity: String(l.quantity).replace('.', ','), unitPrice: toInputDA(l.unitPrice), unitWeight: l.unitWeight == null ? '' : String(l.unitWeight).replace('.', ','), transport: l.transport ? toInputDA(l.transport) : '', demandeLineId: l.demandeLineId || null })),
   note: d.note || '',
   demande: d.demandeId ? { _id: d.demandeId._id || d.demandeId, number: d.demandeId.number || '' } : null,
 })
@@ -110,8 +109,6 @@ const readForm = (f) => {
   const perLine = f.shippingMode === 'ligne'
   const transport = perLine ? 0 : parseDA(f.transport) ?? 0
   if (Number.isNaN(transport)) return { error: 'Livraison invalide.' }
-  const markupAll = parsePercent(f.markup) ?? 0
-  if (f.markupAll && (Number.isNaN(markupAll) || markupAll < -9999 || markupAll > 100000)) return { error: 'Majoration invalide.' }
   const lines = []
   for (const [i, l] of f.lines.entries()) {
     if (!l.designation.trim()) return { error: `Désignation manquante (article ${i + 1}).` }
@@ -124,13 +121,11 @@ const readForm = (f) => {
     if (!perLine && f.method === 'poids' && !unitWeight) return { error: `Indiquez le poids de l'article ${i + 1}.` }
     const lineTransport = perLine ? parseDA(l.transport) ?? 0 : 0
     if (Number.isNaN(lineTransport)) return { error: `Livraison invalide (article ${i + 1}).` }
-    const markupBp = f.markupAll ? markupAll : parsePercent(l.markup) ?? 0
-    if (Number.isNaN(markupBp) || markupBp < -9999 || markupBp > 100000) return { error: `Majoration invalide (article ${i + 1}).` }
-    lines.push({ designation: l.designation.trim(), reference: l.reference.trim(), quantity, unitPrice, unitWeight, transport: lineTransport, markupBp, demandeLineId: l.demandeLineId || null })
+    lines.push({ designation: l.designation.trim(), reference: l.reference.trim(), quantity, unitPrice, unitWeight, transport: lineTransport, demandeLineId: l.demandeLineId || null })
   }
   if (!lines.length) return { error: 'Ajoutez au moins un article.' }
   if (!perLine && transport > 0 && f.method === 'valeur' && lines.every((l) => l.unitPrice === 0)) return { error: 'Répartition à la valeur impossible : tous les prix sont nuls.' }
-  return { input: { rateMicro, vatBp, method: f.method, shippingMode: f.shippingMode, markupAll: f.markupAll, markupBp: f.markupAll ? markupAll : 0, transport: { amount: transport, inDZD: f.transportInDZD }, lines } }
+  return { input: { rateMicro, vatBp, method: f.method, shippingMode: f.shippingMode, transport: { amount: transport, inDZD: f.transportInDZD }, lines } }
 }
 
 export function CalculImportEditor() {
@@ -237,7 +232,7 @@ export function CalculImportEditor() {
           <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100">
             Relié à la demande <Link className="font-medium underline" to={`/demandes/${form.demande._id}`}>{form.demande.number || 'ouvrir'}</Link> :
             à l'enregistrement, le coût de revient en DA de chaque article devient l'offre de ce fournisseur sur la demande.
-            La majoration de ce calcul reste une indication : elle n'est pas reportée sur la demande.
+            La majoration se fixe ensuite sur la demande, dans le chiffrage.
           </div>
         )}
         {legacy && (
@@ -262,10 +257,6 @@ export function CalculImportEditor() {
               <Switch id="ic-ship-line" checked={perLine} onCheckedChange={(v) => set('shippingMode')(v ? 'ligne' : 'general')} />
               <Label htmlFor="ic-ship-line">Livraison propre à chaque produit</Label>
             </div>
-            <div className="flex items-center gap-2">
-              <Switch id="ic-markup-all" checked={form.markupAll} onCheckedChange={set('markupAll')} />
-              <Label htmlFor="ic-markup-all">Même majoration pour tous les produits</Label>
-            </div>
           </div>
           {perLine ? (
             <Field id="ic-ship-cur" label="Livraison des produits saisie en">
@@ -282,13 +273,8 @@ export function CalculImportEditor() {
               <SelectField id="ic-method" label="Répartir la livraison" value={form.method} onChange={set('method')} options={ALLOCATION_METHODS} />
             </>
           )}
-          {form.markupAll && (
-            <Field id="ic-markup" label="Majoration (%)" hint="Ex : 25 → coût × 1,25.">
-              <Input id="ic-markup" inputMode="decimal" value={form.markup} onChange={(e) => set('markup')(e.target.value)} placeholder="0" />
-            </Field>
-          )}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Prix produit HT = ((prix article × (1 + TVA)) + livraison) × taux de change × (1 + majoration).</p>
+        <p className="mt-2 text-xs text-muted-foreground">Prix d'achat (DA) = ((prix article × (1 + TVA)) + livraison) × taux de change. La majoration s'applique ensuite sur la demande.</p>
 
         <section className="mt-4 overflow-x-auto rounded-lg border bg-card">
           <table className="demande-lines money-table">
@@ -297,10 +283,8 @@ export function CalculImportEditor() {
                 <th className="ps-3">Désignation</th><th>Réf.</th><th className="text-end">Qté</th><th className="text-end">Prix unitaire ({cur})</th>
                 {showWeight && <th className="text-end">Poids unit. (kg)</th>}
                 {perLine && <th className="text-end">Livraison ligne ({form.transportInDZD ? 'DA' : cur})</th>}
-                {!form.markupAll && <th className="text-end">Majoration (%)</th>}
                 <th className="text-end">Prix × qté ({cur})</th><th className="text-end">TVA ({cur})</th><th className="text-end">Livraison ({form.transportInDZD ? 'DA' : cur})</th>
-                <th className="text-end">Total {cur}</th><th className="text-end">Coût total (DA)</th><th className="text-end">Coût unitaire (DA)</th>
-                <th className="text-end">Prix unit. HT (DA)</th><th className="text-end pe-3">Total HT (DA)</th><th />
+                <th className="text-end">Total {cur}</th><th className="text-end">Coût total (DA)</th><th className="text-end pe-3">Coût unitaire (DA)</th><th />
               </tr>
             </thead>
             <tbody>
@@ -314,15 +298,12 @@ export function CalculImportEditor() {
                     <td><Input className="h-8 w-28 text-end" inputMode="decimal" value={l.unitPrice} onChange={setLine(i, 'unitPrice')} /></td>
                     {showWeight && <td><Input className="h-8 w-24 text-end" inputMode="decimal" value={l.unitWeight} onChange={setLine(i, 'unitWeight')} /></td>}
                     {perLine && <td><Input className="h-8 w-28 text-end" inputMode="decimal" value={l.transport} placeholder="0,00" onChange={setLine(i, 'transport')} /></td>}
-                    {!form.markupAll && <td><Input className="h-8 w-20 text-end" inputMode="decimal" value={l.markup} placeholder="0" onChange={setLine(i, 'markup')} /></td>}
                     <td className="text-end whitespace-nowrap">{r ? formatDA(r.foreignTotal) : '—'}</td>
                     <td className="text-end whitespace-nowrap">{r ? formatDA(r.vatForeign) : '—'}</td>
                     <td className="text-end whitespace-nowrap">{r ? formatDA(form.transportInDZD ? r.shipDA : r.shipForeign) : '—'}</td>
                     <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.totalForeign) : '—'}</td>
                     <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.landedDA) : '—'}</td>
-                    <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.unitLandedDA) : '—'}</td>
-                    <td className="text-end whitespace-nowrap font-semibold">{r ? formatDA(r.unitPriceDA) : '—'}</td>
-                    <td className="pe-3 text-end whitespace-nowrap font-semibold">{r ? formatDA(r.saleDA) : '—'}</td>
+                    <td className="pe-3 text-end whitespace-nowrap font-semibold">{r ? formatDA(r.unitLandedDA) : '—'}</td>
                     <td>{form.lines.length > 1 && <Button variant="ghost" size="icon" title="Retirer" onClick={() => setForm((f) => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }))}><Trash2 /></Button>}</td>
                   </tr>
                 )
@@ -344,9 +325,7 @@ export function CalculImportEditor() {
                 {form.transportInDZD
                   ? <><dt className="is-strong">Total {cur}</dt><dd className="is-strong">{formatDA(result.totalForeign)} {cur}</dd><dt>Livraison</dt><dd>{formatDA(result.shipDA)} DA</dd></>
                   : <><dt>Livraison</dt><dd>{formatDA(result.shipForeign)} {cur}</dd><dt className="is-strong">Total {cur}</dt><dd className="is-strong">{formatDA(result.totalForeign)} {cur}</dd></>}
-                <dt className="is-strong">Coût de revient total</dt><dd className="is-strong">{formatDA(result.totalDA)} DA</dd>
-                <dt>Majoration</dt><dd>{formatDA(result.saleDA - result.totalDA)} DA</dd>
-                <dt className="is-strong">Prix de vente total HT</dt><dd className="is-strong">{formatDA(result.saleDA)} DA</dd>
+                <dt className="is-strong">Prix d'achat total</dt><dd className="is-strong">{formatDA(result.totalDA)} DA</dd>
               </dl>
             )}
             <p className="mt-2 text-xs text-muted-foreground">Le total en devise de chaque article est converti une seule fois, arrondi au centime. La livraison générale est répartie au centime près : la somme des articles = le total.</p>

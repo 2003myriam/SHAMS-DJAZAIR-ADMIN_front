@@ -1,7 +1,7 @@
 // Calculs des achats du dashboard : MÊME algorithme que le backend (src/utils/purchaseMath.ts).
 // TVA des factures fournisseurs / dépenses, coût de revient d'un achat en devise.
 // Le dashboard calcule pour afficher ; le serveur refait le calcul et refuse si le résultat diffère.
-import { lineTotalOf, mulDivRound, priceFromMarkup } from './money'
+import { lineTotalOf, mulDivRound } from './money'
 
 // un ou plusieurs taux de TVA + montant hors TVA (timbre...) : TVA arrondie une fois par taux
 export const computeVatLines = (lines, other = 0) => {
@@ -32,14 +32,14 @@ export const allocate = (total, keys) => {
   return out
 }
 
-// Formule : ((prix article × (1 + TVA)) + livraison) × taux × (1 + majoration) = prix produit HT
+// Formule : ((prix article × (1 + TVA)) + livraison) × taux = prix d'achat en DA (la majoration se fait sur la demande)
 // TVA étrangère sur l'article seulement ; livraison générale (répartie) ou par ligne (montant de la ligne).
 // (lignes invalides : à vérifier avant l'appel ; le serveur refuse de toute façon)
 export const computeLandedCost = ({ rateMicro, vatBp, method, shippingMode, transport, lines }) => {
   const inDZD = transport.inDZD
   const base = lines.map((l) => {
     const foreignTotal = lineTotalOf(l.unitPrice, l.quantity)
-    return { foreignTotal, vatForeign: mulDivRound(foreignTotal, vatBp, 10000), markupBp: l.markupBp ?? 0 }
+    return { foreignTotal, vatForeign: mulDivRound(foreignTotal, vatBp, 10000) }
   })
   let ships
   if (shippingMode === 'ligne') ships = lines.map((l) => l.transport ?? 0)
@@ -56,13 +56,12 @@ export const computeLandedCost = ({ rateMicro, vatBp, method, shippingMode, tran
     const totalForeign = l.foreignTotal + l.vatForeign + shipForeign
     const landedDA = mulDivRound(totalForeign, rateMicro, RATE_SCALE) + shipDA
     const unitLandedDA = mulDivRound(landedDA, 1000, q1000Of(lines[i].quantity))
-    const unitPriceDA = priceFromMarkup(unitLandedDA, l.markupBp)
-    return { ...l, shipForeign, shipDA, totalForeign, landedDA, unitLandedDA, unitPriceDA, saleDA: lineTotalOf(unitPriceDA, lines[i].quantity) }
+    return { ...l, shipForeign, shipDA, totalForeign, landedDA, unitLandedDA }
   })
   const total = (k) => out.reduce((s, l) => s + l[k], 0)
   return {
     goodsForeign: total('foreignTotal'), vatForeign: total('vatForeign'), shipForeign: total('shipForeign'), shipDA: total('shipDA'),
-    totalForeign: total('totalForeign'), totalDA: total('landedDA'), saleDA: total('saleDA'), lines: out,
+    totalForeign: total('totalForeign'), totalDA: total('landedDA'), lines: out,
   }
 }
 
