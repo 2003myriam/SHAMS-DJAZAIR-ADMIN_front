@@ -25,6 +25,7 @@ const permissions = {
     purchaseOrders: ["read", "create", "update", "delete"],
     deliveries: ["read", "create", "update", "delete"],
     missionExpenses: ["read", "create", "update", "delete"],
+    profit: ['read', 'update'],
   },
 
   sales_manager: {
@@ -52,6 +53,7 @@ const permissions = {
     purchaseOrders: ["read", "create", "update"],
     deliveries: ["read", "create", "update"],
     missionExpenses: ["read"],
+    profit: [],
   },
 
   sales: {
@@ -79,6 +81,7 @@ const permissions = {
     purchaseOrders: ["read", "create", "update"],
     deliveries: ["read", "create", "update"],
     missionExpenses: ["read"],
+    profit: [],
   },
 
   engineer: {
@@ -104,6 +107,7 @@ const permissions = {
     purchaseOrders: [],
     deliveries: [],
     missionExpenses: ["read", "create"],
+    profit: [],
   },
 
   comptable: {
@@ -129,6 +133,7 @@ const permissions = {
     purchaseOrders: ["read"],
     deliveries: ["read"],
     missionExpenses: ["read"],
+    profit: ['read', 'update'],
   },
 
   customer: {
@@ -154,6 +159,7 @@ const permissions = {
     purchaseOrders: [],
     deliveries: [],
     missionExpenses: [],
+    profit: [],
   },
 };
 

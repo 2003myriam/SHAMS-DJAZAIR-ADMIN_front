@@ -14,6 +14,7 @@ export const ROUTE_PERMISSIONS = [
   ['/depenses', ['expenses', 'read']],
   ['/fournisseurs-a-payer', ['supplierInvoices', 'read']],
   ['/frais-mission', ['treasury', 'read']],
+  ['/benefice', ['profit', 'read']],
   ['/calcul-import/nouveau', ['importCosts', 'create']],
   [/^\/calcul-import(\/.*)?$/, ['importCosts', 'read']],
   ['/bons-achat', ['purchaseOrders', 'read']],
