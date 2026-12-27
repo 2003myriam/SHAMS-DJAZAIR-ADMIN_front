@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { computeStamp, computeTotals, formatDA, formatRate, lineTotalOf } from '@/lib/money'
 import { PAYMENT_MODES, todayDZ } from '../../factures/invoiceLabels'
 import { API, authHeaders } from '../pipeline'
+import { ReceptionFields } from './OrderTracking'
 
 // ---------------------------------------------------------------- bon de commande
 export function AcceptProformaDialog({ proforma, onOpenChange, onAccepted }) {
@@ -31,13 +32,19 @@ export function AcceptProformaDialog({ proforma, onOpenChange, onAccepted }) {
 function AcceptForm({ proforma, onClose, onAccepted }) {
   const [poNumber, setPoNumber] = useState('')
   const [poDate, setPoDate] = useState(todayDZ())
+  const [receivedDate, setReceivedDate] = useState(todayDZ())
+  const [deliveryDays, setDeliveryDays] = useState('')
   const [file, setFile] = useState(null)
   const [sending, setSending] = useState(false)
 
   const submit = async () => {
+    if (receivedDate < poDate) return toast.error('La date de réception est avant la date du bon de commande.')
+    if (!file && !window.confirm('Aucun scan du bon de commande joint. Enregistrer quand même ? (le BC sera signalé « sans scan »)')) return
     const form = new FormData()
     form.append('poNumber', poNumber)
     form.append('poDate', poDate)
+    form.append('receivedDate', receivedDate)
+    form.append('deliveryDays', deliveryDays)
     if (file) form.append('file', file)
     setSending(true)
     try {
@@ -66,14 +73,15 @@ function AcceptForm({ proforma, onClose, onAccepted }) {
           <Label htmlFor="po-date">Date du bon de commande</Label>
           <Input id="po-date" type="date" max={todayDZ()} value={poDate} onChange={(e) => setPoDate(e.target.value)} />
         </div>
+        <ReceptionFields minDate={poDate} receivedDate={receivedDate} setReceivedDate={setReceivedDate} deliveryDays={deliveryDays} setDeliveryDays={setDeliveryDays} />
         <div className="grid gap-1.5">
-          <Label htmlFor="po-file">Fichier (PDF ou image, facultatif, 10 Mo max.)</Label>
+          <Label htmlFor="po-file">Scan du BC (PDF ou image, facultatif mais conseillé, 10 Mo max.)</Label>
           <Input id="po-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         </div>
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>Annuler</Button>
-        <Button onClick={submit} disabled={sending || !poNumber.trim() || !poDate}>{sending ? 'Enregistrement...' : 'Enregistrer'}</Button>
+        <Button onClick={submit} disabled={sending || !poNumber.trim() || !poDate || !receivedDate || !(Number(deliveryDays) >= 1)}>{sending ? 'Enregistrement...' : 'Enregistrer'}</Button>
       </DialogFooter>
     </>
   )

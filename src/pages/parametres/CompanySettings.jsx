@@ -182,8 +182,69 @@ function CompanySettings() {
             )}
           </form>
         )}
+        <HolidaysCard canEdit={canEdit} />
       </Main>
     </>
+  )
+}
+
+// jours fériés : retirés des délais de livraison (jours ouvrables, week-end vendredi + samedi)
+function HolidaysCard({ canEdit }) {
+  const [list, setList] = useState(null)
+  const [day, setDay] = useState('')
+  const [label, setLabel] = useState('')
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    axios.get(`${API}/settings/holidays`, { headers: authHeaders() })
+      .then((res) => setList(res.data.data))
+      .catch(() => setList([]))
+  }, [])
+  const save = async (next) => {
+    setSaving(true)
+    try {
+      const res = await axios.put(`${API}/settings/holidays`, { holidays: next }, { headers: authHeaders() })
+      setList(res.data.data)
+      toast.success(res.data.message)
+      return true
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Impossible d'enregistrer les jours fériés.")
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+  const add = async () => {
+    if (!day) return
+    if (list.some((h) => h.day === day)) return toast.error('Cette date est déjà dans la liste.')
+    if (await save([...list, { day, label: label.trim() }])) { setDay(''); setLabel('') }
+  }
+  const fr = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
+  return (
+    <section className="demande-card mt-4">
+      <h2 className="demande-card__title">Jours fériés</h2>
+      <p className="text-sm text-muted-foreground">Retirés des délais de livraison (comptés en jours ouvrables ; vendredi et samedi ne comptent jamais).</p>
+      {!list ? <p className="text-sm text-muted-foreground">Chargement...</p> : (
+        <>
+          {list.length === 0 ? <p className="text-sm">Aucun jour férié enregistré.</p> : (
+            <ul className="grid gap-1 text-sm">
+              {list.map((h) => (
+                <li key={h.day} className="flex items-center gap-3">
+                  <span className="w-24 font-medium">{fr(h.day)}</span><span className="flex-1">{h.label}</span>
+                  {canEdit && <Button size="sm" variant="ghost" disabled={saving} onClick={() => save(list.filter((x) => x.day !== h.day))}>Retirer</Button>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {canEdit && (
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+              <div className="grid gap-1.5"><Label htmlFor="h-day">Date</Label><Input id="h-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></div>
+              <div className="grid gap-1.5"><Label htmlFor="h-label">Nom (facultatif)</Label><Input id="h-label" maxLength={100} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ex : Aïd el-Fitr" /></div>
+              <Button type="button" onClick={add} disabled={saving || !day}>Ajouter</Button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 

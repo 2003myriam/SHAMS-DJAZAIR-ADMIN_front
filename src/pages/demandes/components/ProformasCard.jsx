@@ -78,6 +78,8 @@ export function ProformasCard({ demande, onChanged, invoices = [] }) {
                     {p.clientPO && (
                       <span className="block text-xs font-normal text-muted-foreground">
                         BC client {p.clientPO.number} du {formatDate(p.clientPO.date)}
+                        {p.clientPO.receivedDate && <> · reçu le {formatDate(p.clientPO.receivedDate)}</>}
+                        {p.clientPO.deliveryDays && <> · délai {p.clientPO.deliveryDays} j ouvrables</>}
                       </span>
                     )}
                   </td>
