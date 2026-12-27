@@ -26,6 +26,7 @@ import { PricingCard } from './components/PricingCard'
 import { ProformasCard } from './components/ProformasCard'
 import { OrderTrackingCard } from './components/OrderTracking'
 import { PurchaseOrdersCard } from '../achats/PurchaseOrders'
+import { DeliveryNotesCard } from './components/Fulfillment'
 import { InvoicesCard } from './components/InvoicesCard'
 import { PURCHASE_STAGES, PurchasesCard, SupplierOffersCard } from './components/SupplierOffers'
 import { InvoiceDialog } from '../factures/InvoiceDialog'
@@ -283,6 +284,7 @@ function DemandeDetail() {
             </section>
 
             {!editing && <OrderTrackingCard demande={demande} refreshKey={`${demande.updatedAt}-${invoices?.length ?? 0}`} />}
+            {!editing && <DeliveryNotesCard demande={demande} onChanged={reload} />}
 
             {/* chiffrage et proformas : rôles qui modifient les demandes (les ingénieurs ne voient aucun montant) */}
             {(canUpdate || canReadInvoices) && !editing && (

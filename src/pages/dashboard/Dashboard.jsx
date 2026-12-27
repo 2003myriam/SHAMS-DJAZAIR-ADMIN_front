@@ -76,7 +76,9 @@ export function Dashboard() {
   const todoEntries = Object.entries(todo.counts || {}).filter(([, n]) => n > 0)
   const today = data?.today || []
   const actions = data?.pipeline?.actions || []
-  const nothing = data && !todo.total && !today.length && !actions.length
+  const alerts = data?.alerts || {}
+  const alertCount = (alerts.lateOrders?.length || 0) + (alerts.unansweredPOs?.length || 0) + (alerts.unsignedDocs?.length || 0)
+  const nothing = data && !todo.total && !today.length && !actions.length && !alertCount
 
   return (
     <>
@@ -175,6 +177,25 @@ export function Dashboard() {
                       <span className="intervention-late-badge">Envoyé il y a {o.days} j ouvrables</span>
                     </span>
                     <span className="intervention-card__line">{o.party.name} · demande {o.demandeNumber} · à relancer</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {data?.alerts?.unsignedDocs?.length > 0 && (
+          <section className="suivi-section">
+            <h2 className="intervention-section-title">Copies signées à récupérer ({data.alerts.unsignedDocs.length})</h2>
+            <div className="grid gap-2">
+              {data.alerts.unsignedDocs.map((d) => (
+                <Link key={d._id} to={d.link} className="suivi-row myday-row">
+                  <span className="suivi-row__main">
+                    <span className="suivi-row__top">
+                      <span className="intervention-card__number">{d.number}</span>
+                      <span className="intervention-late-badge">{d.kind === 'bl' ? 'Bon de livraison' : 'Service fait'} non signé</span>
+                    </span>
+                    <span className="intervention-card__line">{d.client || '-'} · {d.ref} · du {new Date(d.date).toLocaleDateString('fr-FR')}</span>
                   </span>
                 </Link>
               ))}

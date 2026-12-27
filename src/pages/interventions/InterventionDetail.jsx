@@ -17,6 +17,7 @@ import {
 import { InterventionStatus } from './components/InterventionStatus'
 import { InterventionActions } from './components/InterventionActions'
 import { OfficeActions } from './components/OfficeActions'
+import { ServiceCompletionCard } from '../demandes/components/Fulfillment'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import '../demandes/Demandes.css'
@@ -134,6 +135,8 @@ function InterventionDetail() {
                 <p className="intervention-context">{i.context}</p>
               </div>
             </section>
+
+            <ServiceCompletionCard intervention={i} onChanged={() => setVersion((v) => v + 1)} />
 
             {i.status === 'accomplie' && (
               <section className="demande-card">

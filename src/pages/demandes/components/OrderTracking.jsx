@@ -44,7 +44,8 @@ export function OrderTrackingCard({ demande, refreshKey }) {
             <span className="order-step__dot">{s.done ? <Check className="size-3.5" /> : null}</span>
             <span className="order-step__label">{s.label}</span>
             {s.doc && <span className="order-step__doc">{s.doc.number}{s.doc.date ? ` — ${formatDate(s.doc.date)}` : ''}</span>}
-            {s.upcoming && !s.done && <span className="order-step__doc">bientôt disponible</span>}
+            {s.skipped && <span className="order-step__doc">sans objet (pas de marchandise)</span>}
+            {s.doc?.signed === false && <span className="order-step__doc text-amber-700 dark:text-amber-400">non signé</span>}
           </li>
         ))}
       </ol>
@@ -59,6 +60,14 @@ export function OrderTrackingCard({ demande, refreshKey }) {
               <AlertTriangle className="size-4" /> Date de réception du BC et délai de livraison non renseignés.
               {canEdit && <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Renseigner</Button>}
             </p>
+          ) : d?.delivered ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Check className="size-4 text-emerald-600" />
+              <span>Livré le <strong>{frDay(d.deliveredDay)}</strong> · date limite {frDay(d.dueDay)}</span>
+              {d.late
+                ? <Badge variant="destructive">Livré avec {plural(-d.remaining || 1, 'jour')} ouvrable{(-d.remaining || 1) > 1 ? 's' : ''} de retard</Badge>
+                : <Badge variant="secondary">Dans les délais</Badge>}
+            </div>
           ) : d && (
             <div className="flex flex-wrap items-center gap-2">
               <Clock className="size-4 text-muted-foreground" />
