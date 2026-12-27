@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import { API, authHeaders } from '../../demandes/pipeline'
 import { formatSlot, personName, toDate, toDayInput, toTimeInput } from '../interventions'
+import { ResponsiblePicker, responsibleFor } from './ResponsiblePicker'
 
 const errorMessage = (error, fallback) => error.response?.data?.message || fallback
 const dateTime = (d) => new Date(d).toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -26,6 +27,7 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
   const initial = {
     day: toDayInput(s), startTime: toTimeInput(s), endDay: toDayInput(e), endTime: toTimeInput(e),
     engineers: intervention.engineers.map((u) => u._id),
+    responsible: intervention.responsible?._id || '',
   }
   const [form, setForm] = useState(initial)
   const [engineers, setEngineers] = useState([])
@@ -62,7 +64,8 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
   const checked = availability.key === slotKey && slotKey !== ''
   const busyBy = (id) => (checked ? availability.conflicts.filter((c) => c.engineers.some((x) => x._id === id)) : [])
   const selectedBusy = form.engineers.some((id) => busyBy(id).length > 0)
-  const ready = slotOk && form.engineers.length > 0 && (!selectedBusy || intervention.urgent)
+  const responsible = responsibleFor(form.engineers, form.responsible)
+  const ready = slotOk && form.engineers.length > 0 && !!responsible && (!selectedBusy || intervention.urgent)
 
   const toggle = (id) => set({ engineers: form.engineers.includes(id) ? form.engineers.filter((x) => x !== id) : [...form.engineers, id] })
   const close = () => { setForm(initial); setError(''); onOpenChange(false) }
@@ -71,7 +74,7 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
     setSaving(true)
     try {
       const res = await axios.put(`${API}/interventions/${intervention._id}`, {
-        start: start.toISOString(), end: end.toISOString(), engineers: form.engineers,
+        start: start.toISOString(), end: end.toISOString(), engineers: form.engineers, responsible,
       }, { headers: authHeaders() })
       toast.success(res.data.message || 'Intervention reprogrammée')
       close()
@@ -134,6 +137,7 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
               })}
             </div>
           </div>
+          <ResponsiblePicker engineers={engineers} selectedIds={form.engineers} value={form.responsible} onChange={(v) => set({ responsible: v })} />
           {selectedBusy && (
             <p className="intervention-notice">
               {intervention.urgent

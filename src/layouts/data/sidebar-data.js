@@ -51,6 +51,7 @@ export const MENU_ITEMS2 = [
   {key: 'SupplierInvoices', label: 'Fournisseurs à payer',parent: 'Finance',path: '/fournisseurs-a-payer', permission: ['supplierInvoices', 'read'],},
   {key: 'Treasury', label: 'Trésorerie',parent: 'Finance',path: '/tresorerie', permission: ['treasury', 'read'],},
   {key: 'Expenses', label: 'Dépenses',parent: 'Finance',path: '/depenses', permission: ['expenses', 'read'],},
+  {key: 'MissionExpenses', label: 'Frais de mission',parent: 'Finance',path: '/frais-mission', permission: ['treasury', 'read'],},
   // CLIENTS (clients et prospects : une page à deux onglets)
   {key: 'CommercialClients', label: 'Clients et prospects',parent: 'Customers',path: '/clients-commerciaux', permission: ['customers', 'read'],},
   {key: 'Companies', label: 'Entreprises',parent: 'Customers',path: '/entreprises', permission: ['customers', 'read'],},

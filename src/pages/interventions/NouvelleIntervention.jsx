@@ -21,6 +21,7 @@ import { useDebounced } from '../demandes/useDebounced'
 import { ClientPicker } from '../demandes/components/ClientPicker'
 import { auditTypeLabel } from '../audits/auditLabels'
 import { CATEGORIES, DURATIONS, addHours, formatSlot, personName, toDate, toDayInput } from './interventions'
+import { ResponsiblePicker, responsibleFor } from './components/ResponsiblePicker'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import '../demandes/Demandes.css'
@@ -36,6 +37,7 @@ const EMPTY_FORM = {
   multiDay: false,
   endDay: '',
   engineers: [],
+  responsible: '',
   urgent: false,
   location: '',
   siteContactName: '',
@@ -225,6 +227,8 @@ function NouvelleIntervention() {
     if (!form.context.trim()) return toast.error('Décrivez ce qu’il faut faire (contexte).')
     if (!slotReady) return toast.error(slotError || 'Indiquez la date et les heures.')
     if (form.engineers.length === 0) return toast.error('Choisissez au moins un ingénieur.')
+    const responsible = responsibleFor(form.engineers, form.responsible)
+    if (!responsible) return toast.error("Désignez l'ingénieur responsable.")
     if (hasConflict && !form.urgent) return toast.error('Ce créneau est déjà pris : changez l’heure, l’ingénieur, ou cochez « Urgente ».')
     if (!form.location.trim()) return toast.error("Indiquez le lieu de l'intervention.")
 
@@ -239,6 +243,7 @@ function NouvelleIntervention() {
           categoryDetail: form.categoryDetail,
           context: form.context,
           engineers: form.engineers,
+          responsible,
           start: start.toISOString(),
           end: end.toISOString(),
           urgent: form.urgent,
@@ -457,6 +462,7 @@ function NouvelleIntervention() {
                 })}
               </div>
             </div>
+            <ResponsiblePicker engineers={engineers} selectedIds={form.engineers} value={form.responsible} onChange={(v) => set({ responsible: v })} />
 
             {/* chevauchement : message calme + explication */}
             {hasConflict && (

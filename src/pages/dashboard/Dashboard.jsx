@@ -15,6 +15,7 @@ import { Main } from '@/layouts/main'
 import { useAuthStore } from '@/stores/auth-store'
 import { usePermission } from '@/hooks/usePermission'
 import { useSearch } from '@/context/search-provider'
+import { formatDA } from '@/lib/money'
 import { API, authHeaders, clientName, companyName, formatDate, STAGE_LABELS } from '../demandes/pipeline'
 import { CATEGORIES, categoryLabel, formatSlot, personName } from '../interventions/interventions'
 import { InterventionStatus } from '../interventions/components/InterventionStatus'
@@ -78,7 +79,7 @@ export function Dashboard() {
   const actions = data?.pipeline?.actions || []
   const alerts = data?.alerts || {}
   const alertCount = (alerts.lateOrders?.length || 0) + (alerts.unansweredPOs?.length || 0) + (alerts.unsignedDocs?.length || 0)
-  const nothing = data && !todo.total && !today.length && !actions.length && !alertCount
+  const nothing = data && !todo.total && !today.length && !actions.length && !alertCount && !data?.mission?.length && !data?.missionToSettle
 
   return (
     <>
@@ -200,6 +201,40 @@ export function Dashboard() {
                 </Link>
               ))}
             </div>
+          </section>
+        )}
+
+        {/* bloc D : argent de mission */}
+        {data?.mission?.length > 0 && (
+          <section className="suivi-section">
+            <h2 className="intervention-section-title">Mes frais de mission ({data.mission.length})</h2>
+            <div className="grid gap-2">
+              {data.mission.map((m) => (
+                <Link key={m.interventionId} to={`/interventions/${m.interventionId}`} className="suivi-row myday-row">
+                  <span className="suivi-row__main">
+                    <span className="suivi-row__top">
+                      <span className="intervention-card__number">{m.interventionNumber}</span>
+                      {m.missingReceipts > 0 && <span className="intervention-late-badge">{m.missingReceipts} justificatif{m.missingReceipts > 1 ? 's' : ''} à ajouter</span>}
+                    </span>
+                    <span className="intervention-card__line">{m.balance === 0 ? 'Soldé' : m.balance > 0 ? `Vous devez rendre ${formatDA(m.balance)} DA` : `La société vous doit ${formatDA(-m.balance)} DA`}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        {data?.missionToSettle && (
+          <section className="suivi-section">
+            <h2 className="intervention-section-title">Frais de mission à régler ({data.missionToSettle.count})</h2>
+            <Link to="/frais-mission" className="suivi-row myday-row">
+              <span className="suivi-row__main">
+                <span className="intervention-card__line">
+                  {data.missionToSettle.toReimburse > 0 && `À rembourser aux ingénieurs : ${formatDA(data.missionToSettle.toReimburse)} DA`}
+                  {data.missionToSettle.toReimburse > 0 && data.missionToSettle.toReturn > 0 && ' · '}
+                  {data.missionToSettle.toReturn > 0 && `Reste d'avance à récupérer : ${formatDA(data.missionToSettle.toReturn)} DA`}
+                </span>
+              </span>
+            </Link>
           </section>
         )}
 

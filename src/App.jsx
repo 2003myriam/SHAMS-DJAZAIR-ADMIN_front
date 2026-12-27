@@ -42,6 +42,7 @@ import Factures from './pages/factures/Factures'
 import Tresorerie from './pages/finance/Tresorerie'
 import Depenses from './pages/finance/Depenses'
 import FournisseursAPayer from './pages/finance/FournisseursAPayer'
+import FraisMission from './pages/finance/FraisMission'
 import QuiDoitQuoi from './pages/finance/QuiDoitQuoi'
 import { CalculImportEditor, CalculImportList } from './pages/finance/CalculImport'
 import PurchaseOrdersPage from './pages/achats/PurchaseOrders'
@@ -121,6 +122,7 @@ export default function App() {
             <Route path='/tresorerie' element={<Tresorerie />} />
             <Route path='/depenses' element={<Depenses />} />
             <Route path='/fournisseurs-a-payer' element={<FournisseursAPayer />} />
+            <Route path='/frais-mission' element={<FraisMission />} />
             <Route path='/qui-doit-quoi' element={<QuiDoitQuoi />} />
             <Route path='/calcul-import' element={<CalculImportList />} />
             <Route path='/bons-achat' element={<PurchaseOrdersPage />} />

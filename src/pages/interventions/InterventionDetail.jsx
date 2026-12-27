@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import axios from 'axios'
 import {
-  ArrowLeft, Building2, CalendarClock, Download, FileText, MapPin, Phone, User, Users,
+  ArrowLeft, Building2, CalendarClock, Download, FileText, MapPin, Phone, User, UserCheck, Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Header } from '@/layouts/header'
@@ -18,6 +18,7 @@ import { InterventionStatus } from './components/InterventionStatus'
 import { InterventionActions } from './components/InterventionActions'
 import { OfficeActions } from './components/OfficeActions'
 import { ServiceCompletionCard } from '../demandes/components/Fulfillment'
+import { MissionCard, ResponsibleRow } from './components/MissionCard'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import '../demandes/Demandes.css'
@@ -124,6 +125,7 @@ function InterventionDetail() {
                   </div>
                 )}
                 <div className="intervention-info__row"><Users /><span>{i.engineers.map(personName).join(', ')}</span></div>
+                <div className="intervention-info__row"><UserCheck /><ResponsibleRow intervention={i} actions={actions} onDone={() => setVersion((v) => v + 1)} /></div>
                 {i.demandeId && (
                   <div className="intervention-info__row">
                     <FileText />
@@ -136,6 +138,7 @@ function InterventionDetail() {
               </div>
             </section>
 
+            <MissionCard intervention={i} />
             <ServiceCompletionCard intervention={i} onChanged={() => setVersion((v) => v + 1)} />
 
             {i.status === 'accomplie' && (
