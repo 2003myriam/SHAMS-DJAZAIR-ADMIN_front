@@ -182,7 +182,6 @@ function CompanySettings() {
             )}
           </form>
         )}
-        <HolidaysCard canEdit={canEdit} />
       </Main>
     </>
   )
@@ -198,8 +197,6 @@ function HolidaysCard({ canEdit }) {
     axios.get(`${API}/settings/holidays`, { headers: authHeaders() })
       .then((res) => {
         setList(res.data.data)
-        // lien « Jours fériés » du menu : on descend jusqu'à cette partie
-        if (window.location.hash === '#jours-feries') setTimeout(() => document.getElementById('jours-feries')?.scrollIntoView({ behavior: 'smooth' }), 100)
       })
       .catch(() => setList([]))
   }, [])
@@ -224,8 +221,7 @@ function HolidaysCard({ canEdit }) {
   }
   const fr = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
   return (
-    <section id="jours-feries" className="demande-card mt-4 scroll-mt-4">
-      <h2 className="demande-card__title">Jours fériés</h2>
+    <section className="demande-card">
       <p className="text-sm text-muted-foreground">Retirés des délais de livraison (comptés en jours ouvrables ; vendredi et samedi ne comptent jamais).</p>
       {!list ? <p className="text-sm text-muted-foreground">Chargement...</p> : (
         <>
@@ -249,6 +245,25 @@ function HolidaysCard({ canEdit }) {
         </>
       )}
     </section>
+  )
+}
+
+// page Administration > Jours fériés
+export function JoursFeries() {
+  const canEdit = usePermission('settings', 'update')
+  return (
+    <>
+      <Header />
+      <Main>
+        <div className="produits__top">
+          <div>
+            <h1 className="produits__title">Jours fériés</h1>
+            <p className="produits__subtitle">Les jours fériés ne comptent pas dans les délais de livraison des bons de commande.</p>
+          </div>
+        </div>
+        <HolidaysCard canEdit={canEdit} />
+      </Main>
+    </>
   )
 }
 

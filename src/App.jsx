@@ -37,7 +37,7 @@ import InterventionsCalendar from './pages/interventions/InterventionsCalendar'
 import InterventionsSuivi from './pages/interventions/InterventionsSuivi'
 import NouvelleIntervention from './pages/interventions/NouvelleIntervention'
 import InterventionDetail from './pages/interventions/InterventionDetail'
-import CompanySettings from './pages/parametres/CompanySettings'
+import CompanySettings, { JoursFeries } from './pages/parametres/CompanySettings'
 import Factures from './pages/factures/Factures'
 import Tresorerie from './pages/finance/Tresorerie'
 import Depenses from './pages/finance/Depenses'
@@ -116,6 +116,7 @@ export default function App() {
             <Route path='/interventions/nouvelle' element={<NouvelleIntervention />} />
             <Route path='/interventions/:id' element={<InterventionDetail />} />
             <Route path='/parametres/societe' element={<CompanySettings />} />
+            <Route path='/parametres/jours-feries' element={<JoursFeries />} />
             <Route path='/factures' element={<Factures />} />
             <Route path='/tresorerie' element={<Tresorerie />} />
             <Route path='/depenses' element={<Depenses />} />
