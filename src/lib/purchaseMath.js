@@ -1,7 +1,7 @@
 // Calculs des achats du dashboard : MÊME algorithme que le backend (src/utils/purchaseMath.ts).
 // TVA des factures fournisseurs / dépenses, coût de revient d'un achat en devise.
 // Le dashboard calcule pour afficher ; le serveur refait le calcul et refuse si le résultat diffère.
-import { lineTotalOf, mulDivRound } from './money'
+import { lineTotalOf, mulDivRound, priceFromMarkup } from './money'
 
 // un ou plusieurs taux de TVA + montant hors TVA (timbre...) : TVA arrondie une fois par taux
 export const computeVatLines = (lines, other = 0) => {
@@ -32,32 +32,36 @@ export const allocate = (total, keys) => {
   return out
 }
 
-// coût de revient : marchandises × taux (par ligne) + transport + TVA étrangère + frais, réparti sur les articles
+// Formule : ((prix article × (1 + TVA)) + livraison) × taux × (1 + majoration) = prix produit HT
+// TVA étrangère sur l'article seulement ; livraison générale (répartie) ou par ligne (montant de la ligne).
 // (lignes invalides : à vérifier avant l'appel ; le serveur refuse de toute façon)
-export const computeLandedCost = ({ rateMicro, vatBp, vatOnTransport, method, transport, fees, lines }) => {
+export const computeLandedCost = ({ rateMicro, vatBp, method, shippingMode, transport, lines }) => {
   const toDA = (amount, inDZD) => (inDZD ? amount : mulDivRound(amount, rateMicro, RATE_SCALE))
   const rows = lines.map((l) => {
     const foreignTotal = lineTotalOf(l.unitPrice, l.quantity)
-    return { foreignTotal, goodsDA: toDA(foreignTotal, false) }
+    const goodsDA = toDA(foreignTotal, false)
+    return { foreignTotal, goodsDA, vatDA: mulDivRound(goodsDA, vatBp, 10000), markupBp: l.markupBp ?? 0 }
   })
-  const goodsForeign = rows.reduce((s, l) => s + l.foreignTotal, 0)
-  const goodsDA = rows.reduce((s, l) => s + l.goodsDA, 0)
-  const transportDA = toDA(transport.amount, transport.inDZD)
-  const vatDA = mulDivRound(goodsDA + (vatOnTransport ? transportDA : 0), vatBp, 10000)
-  const feesDA = fees.map((f) => toDA(f.amount, f.inDZD))
-  const costsDA = transportDA + vatDA + feesDA.reduce((s, v) => s + v, 0)
-
-  let keys
-  if (method === 'valeur') keys = rows.map((l) => BigInt(l.goodsDA))
-  else if (method === 'quantite') keys = lines.map((l) => BigInt(q1000Of(l.quantity)))
-  else keys = lines.map((l) => BigInt(q1000Of(l.quantity)) * BigInt(Math.round((l.unitWeight || 0) * 1000)))
-  const shares = allocate(costsDA, keys)
-
+  let ships
+  if (shippingMode === 'ligne') ships = lines.map((l) => toDA(l.transport ?? 0, transport.inDZD))
+  else {
+    let keys
+    if (method === 'valeur') keys = rows.map((l) => BigInt(l.goodsDA))
+    else if (method === 'quantite') keys = lines.map((l) => BigInt(q1000Of(l.quantity)))
+    else keys = lines.map((l) => BigInt(q1000Of(l.quantity)) * BigInt(Math.round((l.unitWeight || 0) * 1000)))
+    ships = allocate(toDA(transport.amount, transport.inDZD), keys)
+  }
   const out = rows.map((l, i) => {
-    const landedDA = l.goodsDA + shares[i]
-    return { ...l, shareDA: shares[i], landedDA, unitLandedDA: mulDivRound(landedDA, 1000, q1000Of(lines[i].quantity)) }
+    const landedDA = l.goodsDA + l.vatDA + ships[i]
+    const unitLandedDA = mulDivRound(landedDA, 1000, q1000Of(lines[i].quantity))
+    const unitPriceDA = priceFromMarkup(unitLandedDA, l.markupBp)
+    return { ...l, shipDA: ships[i], landedDA, unitLandedDA, unitPriceDA, saleDA: lineTotalOf(unitPriceDA, lines[i].quantity) }
   })
-  return { goodsForeign, goodsDA, transportDA, vatDA, feesDA, costsDA, totalDA: goodsDA + costsDA, lines: out }
+  const total = (k) => out.reduce((s, l) => s + l[k], 0)
+  return {
+    goodsForeign: total('foreignTotal'), goodsDA: total('goodsDA'), vatDA: total('vatDA'), transportDA: total('shipDA'),
+    totalDA: total('landedDA'), saleDA: total('saleDA'), lines: out,
+  }
 }
 
 // "145,3726" -> 145372600 (6 décimales au plus) ; "" -> null ; invalide -> NaN

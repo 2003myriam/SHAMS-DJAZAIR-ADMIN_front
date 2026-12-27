@@ -5,7 +5,7 @@
 //   de chaque article devient l'offre du fournisseur sur la ligne de la demande (la marge s'ajoute dans le chiffrage).
 // prix fournisseur (devise) × quantité + transport + TVA étrangère + frais libres, × taux de change saisi pour cet achat
 // = coût réel en DA, réparti sur les articles (valeur, quantité ou poids). Même calcul que le serveur (purchaseMath).
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
@@ -84,18 +84,18 @@ export function CalculImportList() {
 // ------------------------------------------------------------
 // Éditeur
 // ------------------------------------------------------------
-const emptyLine = () => ({ designation: '', reference: '', quantity: '1', unitPrice: '', unitWeight: '', demandeLineId: null })
+const emptyLine = () => ({ designation: '', reference: '', quantity: '1', unitPrice: '', unitWeight: '', transport: '', markup: '', demandeLineId: null })
 const blank = () => ({
-  title: '', party: null, date: todayDZ(), currency: 'EUR', rate: '', vat: '0', vatOnTransport: false, method: 'valeur',
-  transport: '', transportInDZD: false, fees: [{ label: 'Douane', amount: '', inDZD: true }], lines: [emptyLine()], note: '',
+  title: '', party: null, date: todayDZ(), currency: 'EUR', rate: '', vat: '20', method: 'valeur', shippingMode: 'general',
+  transport: '', transportInDZD: false, markupAll: true, markup: '', lines: [emptyLine()], note: '',
 })
 const fromDoc = (d) => ({
   title: d.title, party: d.party ? { kind: d.party.kind, id: d.party.id, name: d.party.name } : null,
   date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date(d.date)),
-  currency: d.currency, rate: formatRateMicro(d.rateMicro), vat: toInputPercent(d.vatBp), vatOnTransport: d.vatOnTransport, method: d.method,
+  currency: d.currency, rate: formatRateMicro(d.rateMicro), vat: toInputPercent(d.vatBp), method: d.method, shippingMode: d.shippingMode || 'general',
   transport: d.transport.amount ? toInputDA(d.transport.amount) : '', transportInDZD: d.transport.inDZD,
-  fees: d.fees.map((f) => ({ label: f.label, amount: toInputDA(f.amount), inDZD: f.inDZD })),
-  lines: d.lines.map((l) => ({ designation: l.designation, reference: l.reference || '', quantity: String(l.quantity).replace('.', ','), unitPrice: toInputDA(l.unitPrice), unitWeight: l.unitWeight == null ? '' : String(l.unitWeight).replace('.', ','), demandeLineId: l.demandeLineId || null })),
+  markupAll: d.markupAll ?? true, markup: d.markupBp ? toInputPercent(d.markupBp) : '',
+  lines: d.lines.map((l) => ({ designation: l.designation, reference: l.reference || '', quantity: String(l.quantity).replace('.', ','), unitPrice: toInputDA(l.unitPrice), unitWeight: l.unitWeight == null ? '' : String(l.unitWeight).replace('.', ','), transport: l.transport ? toInputDA(l.transport) : '', markup: l.markupBp ? toInputPercent(l.markupBp) : '', demandeLineId: l.demandeLineId || null })),
   note: d.note || '',
   demande: d.demandeId ? { _id: d.demandeId._id || d.demandeId, number: d.demandeId.number || '' } : null,
 })
@@ -107,16 +107,11 @@ const readForm = (f) => {
   if (Number.isNaN(rateMicro) || rateMicro <= 0) return { error: 'Taux de change invalide (6 décimales au plus).' }
   const vatBp = parsePercent(f.vat || '0')
   if (Number.isNaN(vatBp) || vatBp < 0 || vatBp > 10000) return { error: 'TVA du fournisseur invalide.' }
-  const transport = parseDA(f.transport) ?? 0
-  if (Number.isNaN(transport)) return { error: 'Transport invalide.' }
-  const fees = []
-  for (const [i, x] of f.fees.entries()) {
-    const amount = parseDA(x.amount)
-    if (amount === null && !x.label.trim()) continue
-    if (amount === null || Number.isNaN(amount)) return { error: `Montant invalide (frais ${i + 1}).` }
-    if (!x.label.trim()) return { error: `Nommez le frais ${i + 1}.` }
-    fees.push({ label: x.label.trim(), amount, inDZD: x.inDZD })
-  }
+  const perLine = f.shippingMode === 'ligne'
+  const transport = perLine ? 0 : parseDA(f.transport) ?? 0
+  if (Number.isNaN(transport)) return { error: 'Livraison invalide.' }
+  const markupAll = parsePercent(f.markup) ?? 0
+  if (f.markupAll && (Number.isNaN(markupAll) || markupAll < -9999 || markupAll > 100000)) return { error: 'Majoration invalide.' }
   const lines = []
   for (const [i, l] of f.lines.entries()) {
     if (!l.designation.trim()) return { error: `Désignation manquante (article ${i + 1}).` }
@@ -126,12 +121,16 @@ const readForm = (f) => {
     if (unitPrice === null || Number.isNaN(unitPrice)) return { error: `Prix invalide (article ${i + 1}).` }
     const unitWeight = parseQuantity(l.unitWeight)
     if (Number.isNaN(unitWeight)) return { error: `Poids invalide (article ${i + 1}).` }
-    if (f.method === 'poids' && !unitWeight) return { error: `Indiquez le poids de l'article ${i + 1}.` }
-    lines.push({ designation: l.designation.trim(), reference: l.reference.trim(), quantity, unitPrice, unitWeight, demandeLineId: l.demandeLineId || null })
+    if (!perLine && f.method === 'poids' && !unitWeight) return { error: `Indiquez le poids de l'article ${i + 1}.` }
+    const lineTransport = perLine ? parseDA(l.transport) ?? 0 : 0
+    if (Number.isNaN(lineTransport)) return { error: `Livraison invalide (article ${i + 1}).` }
+    const markupBp = f.markupAll ? markupAll : parsePercent(l.markup) ?? 0
+    if (Number.isNaN(markupBp) || markupBp < -9999 || markupBp > 100000) return { error: `Majoration invalide (article ${i + 1}).` }
+    lines.push({ designation: l.designation.trim(), reference: l.reference.trim(), quantity, unitPrice, unitWeight, transport: lineTransport, markupBp, demandeLineId: l.demandeLineId || null })
   }
   if (!lines.length) return { error: 'Ajoutez au moins un article.' }
-  if (f.method === 'valeur' && lines.every((l) => l.unitPrice === 0)) return { error: 'Répartition à la valeur impossible : tous les prix sont nuls.' }
-  return { input: { rateMicro, vatBp, vatOnTransport: f.vatOnTransport, method: f.method, transport: { amount: transport, inDZD: f.transportInDZD }, fees, lines } }
+  if (!perLine && transport > 0 && f.method === 'valeur' && lines.every((l) => l.unitPrice === 0)) return { error: 'Répartition à la valeur impossible : tous les prix sont nuls.' }
+  return { input: { rateMicro, vatBp, method: f.method, shippingMode: f.shippingMode, markupAll: f.markupAll, markupBp: f.markupAll ? markupAll : 0, transport: { amount: transport, inDZD: f.transportInDZD }, lines } }
 }
 
 export function CalculImportEditor() {
@@ -177,7 +176,9 @@ export function CalculImportEditor() {
   if (!form) return (<><Header /><Main><p className="text-sm text-muted-foreground">Chargement...</p></Main></>)
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
   const setLine = (i, k) => (e) => setForm((f) => ({ ...f, lines: f.lines.map((l, j) => (j === i ? { ...l, [k]: e.target.value } : l)) }))
-  const setFee = (i, k, v) => setForm((f) => ({ ...f, fees: f.fees.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }))
+  const perLine = form.shippingMode === 'ligne'
+  const showWeight = !perLine && form.method === 'poids'
+  const legacy = doc && (doc.fees?.length > 0 || doc.vatOnTransport)
   const cur = (form.currency || 'devise').toUpperCase()
 
   const save = async () => {
@@ -236,7 +237,13 @@ export function CalculImportEditor() {
           <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100">
             Relié à la demande <Link className="font-medium underline" to={`/demandes/${form.demande._id}`}>{form.demande.number || 'ouvrir'}</Link> :
             à l'enregistrement, le coût de revient en DA de chaque article devient l'offre de ce fournisseur sur la demande.
-            La majoration s'ajoute ensuite dans le chiffrage.
+            La majoration de ce calcul reste une indication : elle n'est pas reportée sur la demande.
+          </div>
+        )}
+        {legacy && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+            Calcul créé avec l'ancienne formule{doc.fees?.length ? ` (frais : ${doc.fees.map((x) => `${x.label} ${formatDA(x.amount)}${x.inDZD ? ' DA' : ` ${doc.currency}`}`).join(', ')})` : ''}{doc.vatOnTransport ? ', TVA aussi sur le transport' : ''} —
+            coût de revient enregistré : <strong>{formatDA(doc.result?.totalDA ?? 0)} DA</strong>. Si vous l'enregistrez, il sera recalculé avec la nouvelle formule (sans ces frais).
           </div>
         )}
         <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-3">
@@ -247,42 +254,53 @@ export function CalculImportEditor() {
           <Field id="ic-rate" label={`Taux de change (DA pour 1 ${cur})`} hint="Le taux réellement appliqué pour cet achat (6 décimales au plus).">
             <Input id="ic-rate" inputMode="decimal" value={form.rate} onChange={(e) => set('rate')(e.target.value)} placeholder="145,3726" />
           </Field>
-          <SelectField id="ic-method" label="Répartir les frais" value={form.method} onChange={set('method')} options={ALLOCATION_METHODS} />
-          <Field id="ic-transport" label="Transport">
-            <div className="flex items-center gap-2">
-              <Input id="ic-transport" inputMode="decimal" value={form.transport} onChange={(e) => set('transport')(e.target.value)} placeholder="0,00" />
-              <CurrencyToggle inDZD={form.transportInDZD} cur={cur} onChange={set('transportInDZD')} />
-            </div>
-          </Field>
-          <Field id="ic-vat" label="TVA du fournisseur étranger (%)" hint="Ex : 20 %. 0 si facture hors taxe.">
+          <Field id="ic-vat" label="TVA du fournisseur étranger (%)" hint="Sur l'article seulement. 0 si facture hors taxe.">
             <Input id="ic-vat" inputMode="decimal" value={form.vat} onChange={(e) => set('vat')(e.target.value)} />
           </Field>
-          <div className="flex items-center gap-2 self-end pb-2 text-sm">
-            <Switch id="ic-vat-transport" checked={form.vatOnTransport} onCheckedChange={set('vatOnTransport')} />
-            <Label htmlFor="ic-vat-transport">TVA aussi sur le transport</Label>
-          </div>
-        </div>
-
-        <section className="mt-4 grid gap-2 rounded-lg border bg-card p-4">
-          <h2 className="text-sm font-semibold">Frais (douane, transit, banque...)</h2>
-          {form.fees.map((x, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2">
-              <Input className="w-56" maxLength={100} value={x.label} placeholder="Nom du frais" onChange={(e) => setFee(i, 'label', e.target.value)} />
-              <Input className="w-40" inputMode="decimal" value={x.amount} placeholder="0,00" onChange={(e) => setFee(i, 'amount', e.target.value)} />
-              <CurrencyToggle inDZD={x.inDZD} cur={cur} onChange={(v) => setFee(i, 'inDZD', v)} />
-              <Button variant="ghost" size="icon" title="Retirer" onClick={() => setForm((f) => ({ ...f, fees: f.fees.filter((_, j) => j !== i) }))}><Trash2 /></Button>
+          <div className="grid content-end gap-2 pb-2 text-sm">
+            <div className="flex items-center gap-2">
+              <Switch id="ic-ship-line" checked={perLine} onCheckedChange={(v) => set('shippingMode')(v ? 'ligne' : 'general')} />
+              <Label htmlFor="ic-ship-line">Livraison propre à chaque produit</Label>
             </div>
-          ))}
-          {form.fees.length < 20 && <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setForm((f) => ({ ...f, fees: [...f.fees, { label: '', amount: '', inDZD: true }] }))}><Plus /> Ajouter un frais</Button>}
-        </section>
+            <div className="flex items-center gap-2">
+              <Switch id="ic-markup-all" checked={form.markupAll} onCheckedChange={set('markupAll')} />
+              <Label htmlFor="ic-markup-all">Même majoration pour tous les produits</Label>
+            </div>
+          </div>
+          {perLine ? (
+            <Field id="ic-ship-cur" label="Livraison des produits saisie en">
+              <div><CurrencyToggle inDZD={form.transportInDZD} cur={cur} onChange={set('transportInDZD')} /></div>
+            </Field>
+          ) : (
+            <>
+              <Field id="ic-transport" label="Livraison générale">
+                <div className="flex items-center gap-2">
+                  <Input id="ic-transport" inputMode="decimal" value={form.transport} onChange={(e) => set('transport')(e.target.value)} placeholder="0,00" />
+                  <CurrencyToggle inDZD={form.transportInDZD} cur={cur} onChange={set('transportInDZD')} />
+                </div>
+              </Field>
+              <SelectField id="ic-method" label="Répartir la livraison" value={form.method} onChange={set('method')} options={ALLOCATION_METHODS} />
+            </>
+          )}
+          {form.markupAll && (
+            <Field id="ic-markup" label="Majoration (%)" hint="Ex : 25 → coût × 1,25.">
+              <Input id="ic-markup" inputMode="decimal" value={form.markup} onChange={(e) => set('markup')(e.target.value)} placeholder="0" />
+            </Field>
+          )}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Prix produit HT = ((prix article × (1 + TVA)) + livraison) × taux de change × (1 + majoration).</p>
 
         <section className="mt-4 overflow-x-auto rounded-lg border bg-card">
           <table className="demande-lines money-table">
             <thead>
               <tr>
                 <th className="ps-3">Désignation</th><th>Réf.</th><th className="text-end">Qté</th><th className="text-end">Prix unitaire ({cur})</th>
-                <th className="text-end">Poids unit. (kg)</th><th className="text-end">Total {cur}</th><th className="text-end">En DA</th>
-                <th className="text-end">Part des frais</th><th className="text-end">Coût total (DA)</th><th className="text-end pe-3">Coût unitaire (DA)</th><th />
+                {showWeight && <th className="text-end">Poids unit. (kg)</th>}
+                {perLine && <th className="text-end">Livraison ligne ({form.transportInDZD ? 'DA' : cur})</th>}
+                {!form.markupAll && <th className="text-end">Majoration (%)</th>}
+                <th className="text-end">Total {cur}</th><th className="text-end">En DA</th><th className="text-end">TVA (DA)</th>
+                <th className="text-end">Livraison (DA)</th><th className="text-end">Coût total (DA)</th><th className="text-end">Coût unitaire (DA)</th>
+                <th className="text-end">Prix unit. HT (DA)</th><th className="text-end pe-3">Total HT (DA)</th><th />
               </tr>
             </thead>
             <tbody>
@@ -294,12 +312,17 @@ export function CalculImportEditor() {
                     <td><Input className="h-8 w-24" value={l.reference} maxLength={100} onChange={setLine(i, 'reference')} /></td>
                     <td><Input className="h-8 w-20 text-end" inputMode="decimal" value={l.quantity} onChange={setLine(i, 'quantity')} /></td>
                     <td><Input className="h-8 w-28 text-end" inputMode="decimal" value={l.unitPrice} onChange={setLine(i, 'unitPrice')} /></td>
-                    <td><Input className="h-8 w-24 text-end" inputMode="decimal" value={l.unitWeight} onChange={setLine(i, 'unitWeight')} /></td>
+                    {showWeight && <td><Input className="h-8 w-24 text-end" inputMode="decimal" value={l.unitWeight} onChange={setLine(i, 'unitWeight')} /></td>}
+                    {perLine && <td><Input className="h-8 w-28 text-end" inputMode="decimal" value={l.transport} placeholder="0,00" onChange={setLine(i, 'transport')} /></td>}
+                    {!form.markupAll && <td><Input className="h-8 w-20 text-end" inputMode="decimal" value={l.markup} placeholder="0" onChange={setLine(i, 'markup')} /></td>}
                     <td className="text-end whitespace-nowrap">{r ? formatDA(r.foreignTotal) : '—'}</td>
                     <td className="text-end whitespace-nowrap">{r ? formatDA(r.goodsDA) : '—'}</td>
-                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.shareDA) : '—'}</td>
+                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.vatDA) : '—'}</td>
+                    <td className="text-end whitespace-nowrap">{r ? formatDA(r.shipDA) : '—'}</td>
                     <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.landedDA) : '—'}</td>
-                    <td className="pe-3 text-end whitespace-nowrap font-semibold">{r ? formatDA(r.unitLandedDA) : '—'}</td>
+                    <td className="text-end whitespace-nowrap font-medium">{r ? formatDA(r.unitLandedDA) : '—'}</td>
+                    <td className="text-end whitespace-nowrap font-semibold">{r ? formatDA(r.unitPriceDA) : '—'}</td>
+                    <td className="pe-3 text-end whitespace-nowrap font-semibold">{r ? formatDA(r.saleDA) : '—'}</td>
                     <td>{form.lines.length > 1 && <Button variant="ghost" size="icon" title="Retirer" onClick={() => setForm((f) => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }))}><Trash2 /></Button>}</td>
                   </tr>
                 )
@@ -317,14 +340,14 @@ export function CalculImportEditor() {
             {!result ? <p className="text-sm text-muted-foreground">{read?.error}</p> : (
               <dl className="pricing-summary__totals invoice-totals">
                 <dt>Marchandises</dt><dd>{formatDA(result.goodsForeign)} {cur} = {formatDA(result.goodsDA)} DA</dd>
-                <dt>Transport</dt><dd>{formatDA(result.transportDA)} DA</dd>
                 <dt>TVA du fournisseur</dt><dd>{formatDA(result.vatDA)} DA</dd>
-                {result.feesDA.map((v, i) => <Fragment key={i}><dt>{read.input.fees[i].label}</dt><dd>{formatDA(v)} DA</dd></Fragment>)}
-                <dt>Total des frais</dt><dd>{formatDA(result.costsDA)} DA</dd>
+                <dt>Livraison</dt><dd>{formatDA(result.transportDA)} DA</dd>
                 <dt className="is-strong">Coût de revient total</dt><dd className="is-strong">{formatDA(result.totalDA)} DA</dd>
+                <dt>Majoration</dt><dd>{formatDA(result.saleDA - result.totalDA)} DA</dd>
+                <dt className="is-strong">Prix de vente total HT</dt><dd className="is-strong">{formatDA(result.saleDA)} DA</dd>
               </dl>
             )}
-            <p className="mt-2 text-xs text-muted-foreground">Chaque montant en devise est converti une seule fois, arrondi au centime. La répartition des frais tombe juste : la somme des articles = le total.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Chaque montant en devise est converti une seule fois, arrondi au centime. La livraison générale est répartie au centime près : la somme des articles = le total.</p>
           </div>
         </div>
       </Main>
