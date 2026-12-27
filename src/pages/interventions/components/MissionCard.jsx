@@ -130,7 +130,7 @@ export function MissionCard({ intervention }) {
             {expenses.map((e) => (
               <tr key={e._id} className={e.status === 'annule' ? 'text-muted-foreground line-through' : ''}>
                 <td className="whitespace-nowrap">{formatDate(e.date)}</td>
-                <td>{e.label}<span className="block text-xs text-muted-foreground">{e.number} · {e.categoryName}{e.status === 'annule' ? ` · annulée : ${e.cancelReason}` : ''}</span></td>
+                <td>{e.label}<span className="block text-xs text-muted-foreground">{e.number} · {e.categoryName}{e.rebilledIn ? ` · refacturée sur ${e.rebilledIn}` : ''}{e.status === 'annule' ? ` · annulée : ${e.cancelReason}` : ''}</span></td>
                 {!engineerView && <td>{e.engineerName}</td>}
                 <td className="text-end whitespace-nowrap">{formatDA(e.amount)}</td>
                 <td><Receipt expense={e} canAttach={canAttach(e)} onChanged={load} /></td>

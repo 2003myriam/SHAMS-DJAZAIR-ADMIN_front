@@ -85,7 +85,7 @@ function Factures() {
                 {rows.map((inv) => (
                   <tr key={inv._id} className="invoice-row" onClick={() => setOpenId(inv._id)}>
                     <td className="ps-3 font-medium whitespace-nowrap">{inv.number}</td>
-                    <td>{inv.buyer?.companyName || inv.buyer?.contactName}<span className="block text-xs text-muted-foreground">BC {inv.clientPO?.number}</span></td>
+                    <td>{inv.buyer?.companyName || inv.buyer?.contactName}<span className="block text-xs text-muted-foreground">{inv.source === 'intervention' ? `Intervention ${inv.interventionNumber}` : `BC ${inv.clientPO?.number}`}</span></td>
                     <td>{formatDate(inv.issuedAt)}</td>
                     <td>{formatDate(inv.dueDate)}</td>
                     <td className="text-end whitespace-nowrap">{formatDA(inv.totals.totalDue)}</td>

@@ -49,7 +49,7 @@ export function ClientAccount({ companyId, compact = false }) {
             <tbody>
               {data.invoices.map((i) => (
                 <tr key={i._id} className="invoice-row" onClick={() => setOpenInvoice(i._id)}>
-                  <td className="font-medium">{i.number}<span className="block text-xs font-normal text-muted-foreground">BC {i.clientPO?.number}</span></td>
+                  <td className="font-medium">{i.number}<span className="block text-xs font-normal text-muted-foreground">{i.interventionNumber ? `Intervention ${i.interventionNumber}` : `BC ${i.clientPO?.number}`}</span></td>
                   <td>{formatDate(i.issuedAt)}</td><td>{formatDate(i.dueDate)}</td>
                   <td className="text-end whitespace-nowrap">{formatDA(i.totals.totalDue)}</td>
                   <td className="text-end whitespace-nowrap">{i.status === 'emise' ? formatDA(i.balance) : '—'}</td>

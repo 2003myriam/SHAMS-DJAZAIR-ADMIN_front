@@ -13,7 +13,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { usePermission } from '@/hooks/usePermission'
-import { formatDA, formatRate, parseDA, toInputDA } from '@/lib/money'
+import { formatDA, parseDA, toInputDA } from '@/lib/money'
+import { DiscountTotals } from './Discount'
 import { downloadFile } from '@/lib/download'
 import { API, authHeaders, formatDate } from '../demandes/pipeline'
 import { ACCOUNTS, PAYMENT_METHODS, PAYMENT_MODES, invoiceState, todayDZ } from './invoiceLabels'
@@ -39,6 +40,7 @@ function InvoiceDetail({ invoiceId, onChanged }) {
   const canPay = usePermission('payments', 'create')
   const canCancelPayment = usePermission('payments', 'update')
   const canCredit = usePermission('creditNotes', 'create')
+  const canSeeInterventions = usePermission('interventions', 'read')
   const [inv, setInv] = useState(null)
   const [panel, setPanel] = useState(null) // 'pay' | 'credit' | { cancel: payment }
 
@@ -67,17 +69,23 @@ function InvoiceDetail({ invoiceId, onChanged }) {
       </DialogHeader>
 
       <div className="invoice-facts">
-        <div><span>Bon de commande client</span>{inv.clientPO?.number} du {formatDate(inv.clientPO?.date)}</div>
-        <div><span>Proforma</span>{inv.proformaNumber}</div>
+        {inv.source === 'intervention' ? (
+          <>
+            <div><span>Intervention</span>{inv.interventionNumber}</div>
+            {inv.clientPO?.number && <div><span>Bon de commande client</span>{inv.clientPO.number}{inv.clientPO.date ? ` du ${formatDate(inv.clientPO.date)}` : ''}</div>}
+          </>
+        ) : (
+          <>
+            <div><span>Bon de commande client</span>{inv.clientPO?.number} du {formatDate(inv.clientPO?.date)}</div>
+            <div><span>Proforma</span>{inv.proformaNumber}</div>
+          </>
+        )}
         <div><span>Mode de paiement</span>{PAYMENT_MODES[inv.paymentMode] || inv.paymentMode}</div>
         <div><span>Échéance</span>{inv.dueDays === 0 ? 'à réception' : `${inv.dueDays} j`} — {formatDate(inv.dueDate)}</div>
       </div>
 
       <dl className="pricing-summary__totals invoice-totals">
-        <dt>Total HT</dt><dd>{formatDA(inv.totals.ht)} DA</dd>
-        <dt>TVA {formatRate(inv.vatRateBp)}</dt><dd>{formatDA(inv.totals.tva)} DA</dd>
-        <dt>Total TTC</dt><dd>{formatDA(inv.totals.ttc)} DA</dd>
-        {inv.totals.stamp > 0 && <><dt>Droit de timbre</dt><dd>{formatDA(inv.totals.stamp)} DA</dd></>}
+        <DiscountTotals t={inv.totals} discount={inv.discount} vatRateBp={inv.vatRateBp} />
         <dt className="is-strong">Net à payer</dt><dd className="is-strong">{formatDA(inv.totals.totalDue)} DA</dd>
         {open && (
           <>
@@ -99,6 +107,9 @@ function InvoiceDetail({ invoiceId, onChanged }) {
         {inv.demandeId && (
           <Button asChild variant="ghost" size="sm"><Link to={`/demandes/${inv.demandeId}`}>Voir la demande</Link></Button>
         )}
+        {inv.interventionId && canSeeInterventions && (
+          <Button asChild variant="ghost" size="sm"><Link to={`/interventions/${inv.interventionId}`}>Voir l'intervention</Link></Button>
+        )}
         {open && canPay && inv.balance > 0 && (
           <Button size="sm" onClick={() => setPanel('pay')}><Plus /> Encaisser</Button>
         )}
@@ -115,7 +126,7 @@ function InvoiceDetail({ invoiceId, onChanged }) {
       {panel === 'credit' && (
         <ReasonForm
           title={`Annuler la facture ${inv.number} par un avoir`}
-          hint={inv.paidTotal > 0 ? "Cette facture a des encaissements : annulez-les d'abord (ou remboursez le client)." : "L'avoir reprend toute la facture. La proforma pourra être facturée à nouveau."}
+          hint={inv.paidTotal > 0 ? "Cette facture a des encaissements : annulez-les d'abord (ou remboursez le client)." : inv.source === 'intervention' ? "L'avoir reprend toute la facture. L'intervention pourra être facturée à nouveau." : "L'avoir reprend toute la facture. La proforma pourra être facturée à nouveau."}
           action="Émettre l'avoir"
           onCancel={() => setPanel(null)}
           onSubmit={async (reason) => {

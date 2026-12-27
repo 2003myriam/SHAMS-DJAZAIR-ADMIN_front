@@ -3,6 +3,7 @@
 //  2. « Créer la facture » : lignes de la proforma (quantités à la baisse ou ligne retirée, prix inchangés),
 //     mode de paiement (espèces -> droit de timbre), échéance. Le net à payer est calculé ici puis
 //     recalculé par le serveur, qui refuse s'il diffère.
+//     Bloc E : remise sur le HT (par ligne OU globale), plafonnée pour les commerciaux.
 import { useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
@@ -13,7 +14,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { computeStamp, computeTotals, formatDA, formatRate, lineTotalOf } from '@/lib/money'
+import { computeInvoiceMath, computeStamp, formatDA, lineTotalOf } from '@/lib/money'
+import { DiscountFields, DiscountTotals } from '../../factures/Discount'
+import { discountIssues, rateOf } from '../../factures/discountRules'
 import { PAYMENT_MODES, todayDZ } from '../../factures/invoiceLabels'
 import { API, authHeaders } from '../pipeline'
 import { ReceptionFields } from './OrderTracking'
@@ -103,6 +106,8 @@ function InvoiceForm({ proforma, onClose, onCreated }) {
   const [rows, setRows] = useState([])
   const [paymentMode, setPaymentMode] = useState('virement')
   const [dueDays, setDueDays] = useState('0')
+  const [discMode, setDiscMode] = useState('none')
+  const [globalRate, setGlobalRate] = useState('')
   const [sending, setSending] = useState(false)
 
   useEffect(() => {
@@ -110,7 +115,7 @@ function InvoiceForm({ proforma, onClose, onCreated }) {
       .then((res) => {
         const d = res.data.data
         setPreview(d)
-        setRows(d.lines.map((l) => ({ ...l, keep: true, qty: String(l.quantity).replace('.', ',') })))
+        setRows(d.lines.map((l) => ({ ...l, keep: true, qty: String(l.quantity).replace('.', ','), disc: '' })))
         setPaymentMode(d.defaults.paymentMode)
         setDueDays(String(d.defaults.dueDays))
       })
@@ -128,14 +133,25 @@ function InvoiceForm({ proforma, onClose, onCreated }) {
       if (!(q > 0)) { errors.push(`F${r.n} : quantité invalide`); continue }
       if (q > r.quantity) { errors.push(`F${r.n} : au plus ${r.quantity}`); continue }
       const quantity = Math.round(q * 1000) / 1000
-      lines.push({ n: r.n, quantity, lineTotal: lineTotalOf(r.unitPrice, quantity) })
+      lines.push({ n: r.n, quantity, unitPrice: r.unitPrice, disc: r.disc, discountBp: discMode === 'ligne' ? rateOf(r.disc) : 0 })
     }
     if (lines.length === 0) errors.push('Gardez au moins une ligne')
-    const t = computeTotals(lines.map((l) => l.lineTotal), preview.vatRateBp)
+    const d = discountIssues({ mode: discMode, globalRate, lineRates: lines.map((l) => l.disc) }, preview.maxDiscountBp ?? 0, preview.canExceedDiscount)
+    errors.push(...d.errors)
+    const discount = { mode: discMode, rateBp: discMode === 'globale' ? rateOf(globalRate) || 0 : 0 }
+    const safe = lines.map((l) => ({ ...l, discountBp: Number.isNaN(l.discountBp) ? 0 : l.discountBp }))
+    const t = computeInvoiceMath(safe, discount, preview.vatRateBp)
     const stamp = paymentMode === 'especes' ? computeStamp(t.ttc, preview.stampRule) : 0
-    return { errors, lines, ...t, stamp, totalDue: t.ttc + stamp }
-  }, [rows, preview, paymentMode])
+    // t.discount = montant de la remise ; discountObj = { mode, rateBp } envoyé au serveur
+    return { ...t, errors, over: d.over, lines: safe, discountObj: discount, stamp, totalDue: t.ttc + stamp }
+  }, [rows, preview, paymentMode, discMode, globalRate])
 
+  // total de la ligne affiché : net de la remise de ligne
+  const lineNet = (r, q) => {
+    const gross = lineTotalOf(r.unitPrice, Math.round(q * 1000) / 1000)
+    const bp = discMode === 'ligne' ? rateOf(r.disc) : 0
+    return Number.isNaN(bp) || !bp ? gross : computeInvoiceMath([{ unitPrice: r.unitPrice, quantity: Math.round(q * 1000) / 1000, discountBp: bp }], { mode: 'ligne' }, 0).lines[0].netTotal
+  }
   const update = (i, changes) => setRows((r) => r.map((row, j) => (j === i ? { ...row, ...changes } : row)))
 
   const submit = async () => {
@@ -145,7 +161,8 @@ function InvoiceForm({ proforma, onClose, onCreated }) {
     try {
       const res = await axios.post(`${API}/invoices`, {
         proformaId: proforma._id,
-        lines: computed.lines.map(({ n, quantity }) => ({ n, quantity })),
+        lines: computed.lines.map(({ n, quantity, discountBp }) => (discMode === 'ligne' ? { n, quantity, discountBp } : { n, quantity })),
+        discount: computed.discountObj,
         dueDays: days,
         paymentMode,
         expectedTotalDue: computed.totalDue,
@@ -182,7 +199,7 @@ function InvoiceForm({ proforma, onClose, onCreated }) {
           <div className="overflow-x-auto">
             <table className="demande-lines">
               <thead>
-                <tr><th /><th>Désignation</th><th className="text-end">Qté proforma</th><th className="text-end">Qté facturée</th><th className="text-end">PU HT (DA)</th><th className="text-end">Total HT (DA)</th></tr>
+                <tr><th /><th>Désignation</th><th className="text-end">Qté proforma</th><th className="text-end">Qté facturée</th><th className="text-end">PU HT (DA)</th>{discMode === 'ligne' && <th className="text-end">Remise %</th>}<th className="text-end">Total HT (DA)</th></tr>
               </thead>
               <tbody>
                 {rows.map((r, i) => {
@@ -201,7 +218,12 @@ function InvoiceForm({ proforma, onClose, onCreated }) {
                           onChange={(e) => update(i, { qty: e.target.value })} />
                       </td>
                       <td className="text-end whitespace-nowrap">{formatDA(r.unitPrice)}</td>
-                      <td className="text-end whitespace-nowrap">{ok ? formatDA(lineTotalOf(r.unitPrice, Math.round(q * 1000) / 1000)) : '—'}</td>
+                      {discMode === 'ligne' && (
+                        <td className="text-end">
+                          <Input className="pricing-input ms-auto w-16" inputMode="decimal" aria-label={`Remise ligne F${r.n}`} value={r.disc} disabled={!r.keep} onChange={(e) => update(i, { disc: e.target.value })} />
+                        </td>
+                      )}
+                      <td className="text-end whitespace-nowrap">{ok ? formatDA(lineNet(r, q)) : '—'}</td>
                     </tr>
                   )
                 })}
@@ -225,12 +247,13 @@ function InvoiceForm({ proforma, onClose, onCreated }) {
                 <Label htmlFor="due-days">Échéance (jours, 0 = à réception)</Label>
                 <Input id="due-days" inputMode="numeric" value={dueDays} onChange={(e) => setDueDays(e.target.value)} />
               </div>
+              <div className="sm:col-span-2">
+                <DiscountFields mode={discMode} setMode={setDiscMode} globalRate={globalRate} setGlobalRate={setGlobalRate}
+                  max={preview.maxDiscountBp ?? 0} canExceed={preview.canExceedDiscount} over={computed.over} />
+              </div>
             </div>
             <dl className="pricing-summary__totals">
-              <dt>Total HT</dt><dd>{formatDA(computed.ht)} DA</dd>
-              <dt>TVA {formatRate(preview.vatRateBp)}</dt><dd>{formatDA(computed.tva)} DA</dd>
-              <dt>Total TTC</dt><dd>{formatDA(computed.ttc)} DA</dd>
-              {computed.stamp > 0 && <><dt>Droit de timbre</dt><dd>{formatDA(computed.stamp)} DA</dd></>}
+              <DiscountTotals t={computed} discount={computed.discountObj} vatRateBp={preview.vatRateBp} />
               <dt className="is-strong">Net à payer</dt><dd className="is-strong">{formatDA(computed.totalDue)} DA</dd>
             </dl>
           </div>

@@ -19,6 +19,7 @@ import { InterventionActions } from './components/InterventionActions'
 import { OfficeActions } from './components/OfficeActions'
 import { ServiceCompletionCard } from '../demandes/components/Fulfillment'
 import { MissionCard, ResponsibleRow } from './components/MissionCard'
+import { BillingCard } from './components/InterventionBilling'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import '../demandes/Demandes.css'
@@ -140,6 +141,7 @@ function InterventionDetail() {
 
             <MissionCard intervention={i} />
             <ServiceCompletionCard intervention={i} onChanged={() => setVersion((v) => v + 1)} />
+            <BillingCard intervention={i} onChanged={() => setVersion((v) => v + 1)} />
 
             {i.status === 'accomplie' && (
               <section className="demande-card">

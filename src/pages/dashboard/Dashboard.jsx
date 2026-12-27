@@ -78,7 +78,7 @@ export function Dashboard() {
   const today = data?.today || []
   const actions = data?.pipeline?.actions || []
   const alerts = data?.alerts || {}
-  const alertCount = (alerts.lateOrders?.length || 0) + (alerts.unansweredPOs?.length || 0) + (alerts.unsignedDocs?.length || 0)
+  const alertCount = (alerts.lateOrders?.length || 0) + (alerts.unansweredPOs?.length || 0) + (alerts.unsignedDocs?.length || 0) + (alerts.interventionsToInvoice?.count || 0)
   const nothing = data && !todo.total && !today.length && !actions.length && !alertCount && !data?.mission?.length && !data?.missionToSettle
 
   return (
@@ -197,6 +197,26 @@ export function Dashboard() {
                       <span className="intervention-late-badge">{d.kind === 'bl' ? 'Bon de livraison' : 'Service fait'} non signé</span>
                     </span>
                     <span className="intervention-card__line">{d.client || '-'} · {d.ref} · du {new Date(d.date).toLocaleDateString('fr-FR')}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* bloc E : interventions accomplies ni facturées ni « non facturables » */}
+        {data?.alerts?.interventionsToInvoice?.count > 0 && (
+          <section className="suivi-section">
+            <h2 className="intervention-section-title">Interventions à facturer ({data.alerts.interventionsToInvoice.count})</h2>
+            <div className="grid gap-2">
+              {data.alerts.interventionsToInvoice.rows.map((r) => (
+                <Link key={r._id} to={`/interventions/${r._id}`} className="suivi-row myday-row">
+                  <span className="suivi-row__main">
+                    <span className="suivi-row__top">
+                      <span className="intervention-card__number">{r.number}</span>
+                      <span className="intervention-late-badge">À facturer</span>
+                    </span>
+                    <span className="intervention-card__line">{r.clientName || '-'} · {r.category} · terminée le {new Date(r.end).toLocaleDateString('fr-FR')}</span>
                   </span>
                 </Link>
               ))}

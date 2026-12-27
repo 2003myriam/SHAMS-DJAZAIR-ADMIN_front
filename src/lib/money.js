@@ -77,6 +77,23 @@ export const toInputPercent = (bp) => (bp === null || bp === undefined ? '' : St
 export const formatRate = (bp) =>
   bp === null || bp === undefined ? '—' : `${String(Number((bp / 100).toFixed(2))).replace('.', ',')}\u00A0%`
 
+// bloc E : facture avec remise (même calcul que le serveur, src/utils/invoiceMath.ts)
+// remise par ligne (taux de chaque ligne) OU globale (sur le HT brut) ; TVA sur le HT net
+export const computeInvoiceMath = (lines, discount, vatRateBp) => {
+  const mode = discount?.mode || 'none'
+  const out = lines.map((l) => {
+    const lineTotal = lineTotalOf(l.unitPrice, l.quantity)
+    const bp = mode === 'ligne' ? (l.discountBp || 0) : 0
+    const discountAmount = bp ? mulDivRound(lineTotal, bp, 10000) : 0
+    return { lineTotal, discountBp: bp, discountAmount, netTotal: lineTotal - discountAmount }
+  })
+  const grossHt = out.reduce((s, l) => s + l.lineTotal, 0)
+  const disc = mode === 'ligne' ? out.reduce((s, l) => s + l.discountAmount, 0) : mode === 'globale' ? mulDivRound(grossHt, discount.rateBp || 0, 10000) : 0
+  const ht = grossHt - disc
+  const tva = mulDivRound(ht, vatRateBp, 10000)
+  return { lines: out, grossHt, discount: disc, ht, tva, ttc: ht + tva }
+}
+
 // droit de timbre (paiement en espèces) : même règle que le serveur
 // taux sur le TTC arrondi au centime supérieur, au moins le minimum, au plus le plafond (0 = aucun)
 export const computeStamp = (ttc, { rateBp, minimum, cap }) => {

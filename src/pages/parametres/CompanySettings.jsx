@@ -50,6 +50,7 @@ function CompanySettings() {
           ...s,
           vat: toInputPercent(s.vatRateBp),
           minMarkup: toInputPercent(s.minMarkupBp),
+          maxDiscount: toInputPercent(s.maxDiscountBp ?? 1000),
           quoteValidityDays: String(s.quoteValidityDays),
           invoiceDueDays: String(s.invoiceDueDays ?? 0),
           stampRate: toInputPercent(s.stampRateBp ?? 100),
@@ -66,6 +67,8 @@ function CompanySettings() {
     e.preventDefault()
     const vatRateBp = parsePercent(form.vat)
     const minMarkupBp = parsePercent(form.minMarkup) ?? 0
+    const maxDiscountBp = parsePercent(form.maxDiscount) ?? 0
+    if (!Number.isInteger(maxDiscountBp) || maxDiscountBp < 0 || maxDiscountBp > 10000) return toast.error('Remise maximale : entre 0 et 100 %.')
     const quoteValidityDays = Number(form.quoteValidityDays)
     if (!Number.isInteger(vatRateBp) || vatRateBp < 0 || vatRateBp > 10000) return toast.error('Taux de TVA invalide.')
     if (!Number.isInteger(minMarkupBp) || minMarkupBp < 0) return toast.error('Majoration minimale invalide.')
@@ -77,7 +80,7 @@ function CompanySettings() {
     const stampCap = parseDA(form.stampCapDA) ?? 0
     if (!Number.isInteger(stampRateBp) || stampRateBp < 0 || !Number.isInteger(stampMinimum) || !Number.isInteger(stampCap)) return toast.error('Droit de timbre : valeurs invalides.')
 
-    const body = { vatRateBp, minMarkupBp, quoteValidityDays, invoiceDueDays, stampRateBp, stampMinimum, stampCap, defaultDeliveryTerms: form.defaultDeliveryTerms || '', defaultPaymentTerms: form.defaultPaymentTerms || '' }
+    const body = { vatRateBp, minMarkupBp, maxDiscountBp, quoteValidityDays, invoiceDueDays, stampRateBp, stampMinimum, stampCap, defaultDeliveryTerms: form.defaultDeliveryTerms || '', defaultPaymentTerms: form.defaultPaymentTerms || '' }
     for (const group of TEXT_FIELDS) for (const f of group.fields) body[f.key] = form[f.key] || ''
 
     setSaving(true)
@@ -154,6 +157,11 @@ function CompanySettings() {
                 <div className="grid gap-1.5">
                   <Label htmlFor="s-due">Échéance par défaut (jours, 0 = à réception)</Label>
                   <Input id="s-due" inputMode="numeric" value={form.invoiceDueDays} onChange={set('invoiceDueDays')} disabled={!canEdit} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="s-max-discount">Remise maximale des commerciaux (%)</Label>
+                  <Input id="s-max-discount" inputMode="decimal" value={form.maxDiscount} onChange={set('maxDiscount')} disabled={!canEdit} />
+                  <span className="text-xs text-muted-foreground">Remise sur le HT, avant TVA. Au-delà, seul l'administrateur peut l'accorder.</span>
                 </div>
               </div>
               <p className="text-sm text-muted-foreground">
