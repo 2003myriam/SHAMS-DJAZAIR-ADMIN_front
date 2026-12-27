@@ -49,12 +49,23 @@ function SupplierInvoiceForm({ onDone, onCancel }) {
   const [other, setOther] = useState('')
   const [file, setFile] = useState(null)
   const [sending, setSending] = useState(false)
+  const [orders, setOrders] = useState([])
+  const [poId, setPoId] = useState('')
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
   const read = readVatForm(rows, other)
+  const po = orders.find((o) => o._id === poId) || null
 
   // catégorie proposée selon le tiers : sous-traitant -> Sous-traitance, fournisseur -> Achats marchandises
   const pickParty = (p) => {
     setParty(p)
+    // bons d'achat de ce fournisseur (pour comparer la facture au bon)
+    setPoId('')
+    setOrders([])
+    if (p) {
+      axios.get(`${API}/purchase-orders`, { headers: authHeaders(), params: { partyId: p.id } })
+        .then((res) => setOrders(res.data.data.filter((o) => o.status !== 'annule')))
+        .catch(() => setOrders([]))
+    }
     if (p && tree && !form.categoryId) {
       const name = p.kind === 'subcontractor' ? 'Sous-traitance' : 'Achats marchandises'
       const cat = tree.find((c) => c.name === name && c.active)
@@ -71,7 +82,7 @@ function SupplierInvoiceForm({ onDone, onCancel }) {
     try {
       const res = await axios.post(`${API}/supplier-invoices`, {
         party: { kind: party.kind, id: party.id }, ...form, dueDate: form.dueDate || null,
-        vatLines: read.lines, other: read.other, expectedTotal: read.totals.total,
+        vatLines: read.lines, other: read.other, expectedTotal: read.totals.total, purchaseOrderId: poId || null,
       }, { headers: authHeaders() })
       toast.success(res.data.message)
       if (file) {
@@ -110,7 +121,17 @@ function SupplierInvoiceForm({ onDone, onCancel }) {
       <Field id="si-desc" label="Objet (facultatif)">
         <Input id="si-desc" maxLength={500} value={form.description} onChange={(e) => set('description')(e.target.value)} placeholder="Ex : câbles et disjoncteurs chantier X" />
       </Field>
+      {orders.length > 0 && (
+        <SelectField id="si-po" label="Bon d'achat correspondant (facultatif)" value={poId || '__none'} onChange={(v) => setPoId(v === '__none' ? '' : v)}
+          options={{ __none: 'Aucun', ...Object.fromEntries(orders.map((o) => [o._id, `${o.number} — ${o.demandeNumber} — ${formatDA(o.totals.ttc)} DA TTC`])) }} />
+      )}
       <VatLinesEditor rows={rows} onRows={setRows} other={other} onOther={setOther} />
+      {po && !read.error && (
+        <p className={`text-sm ${read.totals.ht === po.totals.ht ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+          Bon {po.number} : {formatDA(po.totals.ht)} DA HT · facture : {formatDA(read.totals.ht)} DA HT
+          {read.totals.ht === po.totals.ht ? ' — identique.' : ` — écart de ${formatDA(read.totals.ht - po.totals.ht)} DA HT : vérifiez les prix et les quantités.`}
+        </p>
+      )}
       <Field id="si-file" label="Fichier de la facture (facultatif)" hint="PDF ou photo, 10 Mo.">
         <Input id="si-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
       </Field>

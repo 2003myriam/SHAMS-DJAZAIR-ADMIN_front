@@ -44,6 +44,7 @@ import Depenses from './pages/finance/Depenses'
 import FournisseursAPayer from './pages/finance/FournisseursAPayer'
 import QuiDoitQuoi from './pages/finance/QuiDoitQuoi'
 import { CalculImportEditor, CalculImportList } from './pages/finance/CalculImport'
+import PurchaseOrdersPage from './pages/achats/PurchaseOrders'
 
 // /devis?search=email -> /demandes?search=email (anciens liens, favoris)
 function RedirectToPipeline() {
@@ -107,6 +108,7 @@ export default function App() {
             <Route path='/fournisseurs-a-payer' element={<FournisseursAPayer />} />
             <Route path='/qui-doit-quoi' element={<QuiDoitQuoi />} />
             <Route path='/calcul-import' element={<CalculImportList />} />
+            <Route path='/bons-achat' element={<PurchaseOrdersPage />} />
             <Route path='/calcul-import/:id' element={<CalculImportEditor />} />
 
             {/* section Contacts : même page, le type change */}

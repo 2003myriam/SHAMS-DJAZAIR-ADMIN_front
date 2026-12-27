@@ -25,6 +25,7 @@ import { LinkClientCard } from './components/LinkClientCard'
 import { PricingCard } from './components/PricingCard'
 import { ProformasCard } from './components/ProformasCard'
 import { OrderTrackingCard } from './components/OrderTracking'
+import { PurchaseOrdersCard } from '../achats/PurchaseOrders'
 import { InvoicesCard } from './components/InvoicesCard'
 import { PURCHASE_STAGES, PurchasesCard, SupplierOffersCard } from './components/SupplierOffers'
 import { InvoiceDialog } from '../factures/InvoiceDialog'
@@ -289,6 +290,7 @@ function DemandeDetail() {
                 {canUpdate && <SupplierOffersCard demande={demande} onChanged={reload} />}
                 {canUpdate && <PricingCard key={demande.updatedAt} demande={demande} onSaved={load} />}
                 {canUpdate && PURCHASE_STAGES.includes(demande.stage) && <PurchasesCard demande={demande} />}
+                {PURCHASE_STAGES.includes(demande.stage) && <PurchaseOrdersCard demande={demande} onChanged={reload} />}
                 <ProformasCard demande={demande} onChanged={reload} invoices={invoices} />
                 {canReadInvoices && <InvoicesCard invoices={invoices} onOpen={setOpenInvoice} />}
               </>

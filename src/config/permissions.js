@@ -22,6 +22,7 @@ const permissions = {
     expenses: ["read", "create", "update"],
     supplierInvoices: ["read", "create", "update"],
     importCosts: ["read", "create", "update", "delete"],
+    purchaseOrders: ["read", "create", "update", "delete"],
   },
 
   sales_manager: {
@@ -46,6 +47,7 @@ const permissions = {
     expenses: [],
     supplierInvoices: [],
     importCosts: ["read", "create", "update", "delete"],
+    purchaseOrders: ["read", "create", "update"],
   },
 
   sales: {
@@ -70,6 +72,7 @@ const permissions = {
     expenses: [],
     supplierInvoices: [],
     importCosts: ["read", "create", "update", "delete"],
+    purchaseOrders: ["read", "create", "update"],
   },
 
   engineer: {
@@ -92,6 +95,7 @@ const permissions = {
     expenses: [],
     supplierInvoices: [],
     importCosts: [],
+    purchaseOrders: [],
   },
 
   comptable: {
@@ -114,6 +118,7 @@ const permissions = {
     expenses: ["read", "create", "update"],
     supplierInvoices: ["read", "create", "update"],
     importCosts: ["read", "create", "update", "delete"],
+    purchaseOrders: ["read"],
   },
 
   customer: {
@@ -136,6 +141,7 @@ const permissions = {
     expenses: [],
     supplierInvoices: [],
     importCosts: [],
+    purchaseOrders: [],
   },
 };
 

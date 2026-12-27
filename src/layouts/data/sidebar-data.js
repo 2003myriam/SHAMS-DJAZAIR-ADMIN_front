@@ -33,6 +33,8 @@ export const MENU_ITEMS2 = [
   // pipeline = suivi commercial : réservé à ceux qui font avancer les demandes (pas les ingénieurs)
   {key: 'Pipeline', label: 'Pipeline des demandes',parent: 'Orders',path: '/demandes', permission: ['devis', 'update'],},
   {key: 'Orders', label: 'Toutes les commandes',parent: 'Orders',path: '/commande',},
+  // bloc B : bons d'achat aux fournisseurs (filtrés par fournisseur et client)
+  {key: 'PurchaseOrders', label: "Bons d'achat",parent: 'Orders',path: '/bons-achat', permission: ['purchaseOrders', 'read'],},
   // les demandes de devis du site arrivent dans le pipeline (l'ancienne page /devis redirige vers /demandes)
   {key: 'audit', label: "Demande d'audit",parent: 'Orders',path: '/audits',},
   // page ouverte par les boutons « Ajouter une demande » : pas dans le menu, seulement dans Ctrl+K
