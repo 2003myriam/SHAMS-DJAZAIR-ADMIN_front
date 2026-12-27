@@ -2,12 +2,14 @@
 // Elle entoure toutes les pages internes (voir App.jsx) : c'est donc ici qu'on
 // vérifie que l'utilisateur est connecté avant d'afficher quoi que ce soit.
 import { useEffect } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { getCookie } from '@/lib/cookies'
 import { useAuthStore } from '@/stores/auth-store'
 import { SearchProvider } from '@/context/search-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { SidebarGeneral } from '@/layouts/sidebar/sidebar-general'
+import { hasPermission } from '@/config/haspermission'
+import { routePermission } from '@/config/routePermissions'
 import './layouts.css'
 
 // Le token est-il encore valable ?
@@ -32,8 +34,22 @@ function isTokenValid(token) {
   }
 }
 
+// page ouverte sans le droit nécessaire
+function AccessDenied() {
+  return (
+    <div className='flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center'>
+      <h1 className='text-xl font-semibold'>Accès refusé</h1>
+      <p className='max-w-md text-sm text-muted-foreground'>Votre rôle ne donne pas accès à cette page. Si vous en avez besoin, demandez à l'administrateur.</p>
+      <Link to='/' className='text-sm font-medium underline'>Retour à Ma journée</Link>
+    </div>
+  )
+}
+
 export function AuthenticatedLayout() {
   const location = useLocation()
+  const role = useAuthStore((s) => s.auth.user?.role)
+  const needed = routePermission(location.pathname)
+  const allowed = !needed || hasPermission(role, needed[0], needed[1])
 
   // état ouvert / fermé de la sidebar, mémorisé dans un cookie
   const defaultOpen = getCookie('sidebar_state') !== 'false'
@@ -73,7 +89,7 @@ export function AuthenticatedLayout() {
         <SidebarGeneral />
         {/* la page de la route actuelle s'affiche ici */}
         <SidebarInset>
-          <Outlet />
+          {allowed ? <Outlet /> : <AccessDenied />}
         </SidebarInset>
       </SidebarProvider>
     </SearchProvider>

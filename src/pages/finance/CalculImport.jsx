@@ -168,7 +168,8 @@ export function CalculImportEditor() {
   const read = useMemo(() => (form ? readForm(form) : null), [form])
   const result = useMemo(() => (read?.input ? computeLandedCost(read.input) : null), [read])
 
-  if (!form) return (<><Header /><Main><p className="text-sm text-muted-foreground">Chargement...</p></Main></>)
+  // (après l'enregistrement d'un nouveau calcul, l'adresse change avant que le calcul soit rechargé)
+  if (!form || (!isNew && !doc)) return (<><Header /><Main><p className="text-sm text-muted-foreground">Chargement...</p></Main></>)
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
   const setLine = (i, k) => (e) => setForm((f) => ({ ...f, lines: f.lines.map((l, j) => (j === i ? { ...l, [k]: e.target.value } : l)) }))
   const perLine = form.shippingMode === 'ligne'
@@ -192,7 +193,7 @@ export function CalculImportEditor() {
         ? await axios.post(`${API}/import-costs`, body, { headers: authHeaders() })
         : await axios.put(`${API}/import-costs/${id}`, body, { headers: authHeaders() })
       toast.success(res.data.message)
-      if (isNew) navigate(`/calcul-import/${res.data.data._id}`, { replace: true })
+      if (isNew) { setDoc(res.data.data); navigate(`/calcul-import/${res.data.data._id}`, { replace: true }) }
       else { setDoc((d) => ({ ...res.data.data, createdBy: d?.createdBy, demandeId: d?.demandeId })) }
     } catch (error) {
       toast.error(errorMessage(error, "Impossible d'enregistrer le calcul."))
