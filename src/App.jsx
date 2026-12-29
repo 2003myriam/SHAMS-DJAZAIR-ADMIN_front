@@ -40,6 +40,8 @@ import InterventionDetail from './pages/interventions/InterventionDetail'
 import CompanySettings, { JoursFeries } from './pages/parametres/CompanySettings'
 import Factures from './pages/factures/Factures'
 import Tresorerie from './pages/finance/Tresorerie'
+import MonEspaceRH from './pages/rh/MonEspaceRH'
+import GestionRH from './pages/rh/GestionRH'
 import Depenses from './pages/finance/Depenses'
 import FournisseursAPayer from './pages/finance/FournisseursAPayer'
 import FraisMission from './pages/finance/FraisMission'
@@ -47,6 +49,7 @@ import Benefice from './pages/finance/Benefice'
 import QuiDoitQuoi from './pages/finance/QuiDoitQuoi'
 import { CalculImportEditor, CalculImportList } from './pages/finance/CalculImport'
 import PurchaseOrdersPage from './pages/achats/PurchaseOrders'
+import QuoteRequestsPage from './pages/achats/QuoteRequests'
 
 // /devis?search=email -> /demandes?search=email (anciens liens, favoris)
 // Clients et prospects : une page, deux onglets (?onglet=prospects)
@@ -121,6 +124,9 @@ export default function App() {
             <Route path='/parametres/jours-feries' element={<JoursFeries />} />
             <Route path='/factures' element={<Factures />} />
             <Route path='/tresorerie' element={<Tresorerie />} />
+            {/* RH (29/12) */}
+            <Route path='/mon-espace-rh' element={<MonEspaceRH />} />
+            <Route path='/rh' element={<GestionRH />} />
             <Route path='/depenses' element={<Depenses />} />
             <Route path='/fournisseurs-a-payer' element={<FournisseursAPayer />} />
             <Route path='/frais-mission' element={<FraisMission />} />
@@ -128,6 +134,7 @@ export default function App() {
             <Route path='/qui-doit-quoi' element={<QuiDoitQuoi />} />
             <Route path='/calcul-import' element={<CalculImportList />} />
             <Route path='/bons-achat' element={<PurchaseOrdersPage />} />
+            <Route path='/demandes-devis-fournisseurs' element={<QuoteRequestsPage />} />
             <Route path='/calcul-import/:id' element={<CalculImportEditor />} />
 
             {/* section Contacts : même page, le type change */}

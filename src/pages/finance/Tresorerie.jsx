@@ -1,7 +1,8 @@
-// Trésorerie (/tresorerie) : soldes de la caisse et de la banque, le mois en cours, la TVA estimée et le journal.
+// Trésorerie (/tresorerie) : soldes de la caisse et de la banque, le mois en cours, la TVA estimée et le journal ;
+// onglet Chèques (29/12) : chèques reçus et émis pas encore passés en banque.
 // Les soldes sont recalculés par le serveur depuis les pièces (ouverture + encaissements - dépenses - paiements ± virements).
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { ArrowLeftRight, Minus, Plus, Receipt } from 'lucide-react'
@@ -18,6 +19,8 @@ import { Money, errorMessage } from './common'
 import { NewExpenseDialog, ExpenseDialog } from './ExpenseDialogs'
 import { EntryDialog, EntryDetailDialog, OpeningDialog } from './TreasuryDialogs'
 import { PartyDialog, SupplierInvoiceDialog } from './SupplierDialogs'
+import { ChequesPanel } from './Cheques'
+import { ExportExcelButton } from './ExportExcel'
 import '../products/Produits.css'
 import '../demandes/Demandes.css'
 import '../factures/Factures.css'
@@ -32,6 +35,10 @@ function Tresorerie() {
   const [range, setRange] = useState(() => monthBounds(currentMonth()))
   const [journal, setJournal] = useState(null)
   const [dialog, setDialog] = useState(null) // { expense } | { entry } | { opening } | { newExpense } | { invoice } | ...
+  // onglets : caisse et banque | chèques (29/12) ; ?onglet=cheques depuis « Ma journée »
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('onglet') === 'cheques' ? 'cheques' : 'comptes'
+  const setTab = (t) => setParams(t === 'cheques' ? { onglet: 'cheques' } : {}, { replace: true })
 
   const loadSummary = useCallback(() => {
     axios.get(`${API}/treasury/summary`, { headers: authHeaders(), params: { month } })
@@ -58,7 +65,7 @@ function Tresorerie() {
 
   const openRow = (r) => {
     if (r.source === 'depense') setDialog({ expense: r.sourceId })
-    else if (r.source === 'encaissement') setDialog({ invoice: r.sourceId })
+    else if (r.source === 'encaissement' || r.source === 'cheque_rejete') setDialog({ invoice: r.sourceId })
     else if (['virement', 'entree', 'sortie'].includes(r.source)) setDialog({ entry: r.sourceId })
     else if (r.source === 'paiement_fournisseur') setDialog({ paymentRow: r })
   }
@@ -73,6 +80,7 @@ function Tresorerie() {
             <p className="produits__subtitle">La caisse et la banque, recalculées à chaque affichage à partir des pièces enregistrées.</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <ExportExcelButton kind="global" label="Synthèse Excel" />
             {canExpense && <Button onClick={() => setDialog({ newExpense: true })}><Receipt /> Dépense</Button>}
             {canCreate && <Button variant="outline" onClick={() => setDialog({ newEntry: 'virement' })}><ArrowLeftRight /> Virement</Button>}
             {canCreate && <Button variant="outline" onClick={() => setDialog({ newEntry: 'entree' })}><Plus /> Autre entrée</Button>}
@@ -80,7 +88,16 @@ function Tresorerie() {
           </div>
         </div>
 
-        {summary && (
+        <div className="invoice-filters mb-4">
+          <Button size="sm" variant={tab === 'comptes' ? 'default' : 'outline'} onClick={() => setTab('comptes')}>Caisse et banque</Button>
+          <Button size="sm" variant={tab === 'cheques' ? 'default' : 'outline'} onClick={() => setTab('cheques')}>
+            Chèques{summary?.cheques && summary.cheques.incoming.count + summary.cheques.outgoing.count > 0 ? ` (${summary.cheques.incoming.count + summary.cheques.outgoing.count} en attente)` : ''}
+          </Button>
+        </div>
+
+        {tab === 'cheques' && <ChequesPanel onChanged={loadSummary} onOpenInvoice={(id) => setDialog({ invoice: id })} />}
+
+        {tab === 'comptes' && summary && (
           <>
             <div className="invoice-kpis mb-4">
               {['caisse', 'banque'].map((a) => {
@@ -93,6 +110,14 @@ function Tresorerie() {
                       {o ? `ouverture ${formatDA(o.amount)} DA au ${formatDate(o.date)}` : "solde d'ouverture non défini (départ à 0)"}
                       {canOpen && <button type="button" className="ms-2 underline underline-offset-2" onClick={() => setDialog({ opening: a })}>{o ? 'modifier' : 'définir'}</button>}
                     </span>
+                    {a === 'banque' && summary.cheques && (summary.cheques.incoming.count > 0 || summary.cheques.outgoing.count > 0) && (
+                      <button type="button" className="mt-1 text-start text-xs text-sky-800 underline-offset-2 hover:underline" onClick={() => setTab('cheques')}>
+                        {summary.cheques.incoming.count > 0 && `+ ${formatDA(summary.cheques.incoming.amount)} DA de chèques reçus en attente`}
+                        {summary.cheques.incoming.count > 0 && summary.cheques.outgoing.count > 0 && ' · '}
+                        {summary.cheques.outgoing.count > 0 && `− ${formatDA(summary.cheques.outgoing.amount)} DA de chèques émis non débités`}
+                        <span className="block font-semibold">Banque prévue : {formatDA(summary.bankForecast)} DA</span>
+                      </button>
+                    )}
                   </div>
                 )
               })}
@@ -114,7 +139,7 @@ function Tresorerie() {
                   <tbody>
                     {[
                       ['Encaissements clients', 'clients', 1], ['Autres entrées', 'entries', 1], ['Virements reçus', 'transfersIn', 1],
-                      ['Dépenses', 'expenses', -1], ['Paiements fournisseurs', 'suppliers', -1], ['Autres sorties', 'exits', -1], ['Virements envoyés', 'transfersOut', -1],
+                      ['Dépenses', 'expenses', -1], ['Paiements fournisseurs', 'suppliers', -1], ['Chèques clients rejetés', 'bounced', -1], ['Autres sorties', 'exits', -1], ['Virements envoyés', 'transfersOut', -1],
                     ].map(([label, key, sign]) => (
                       <tr key={key}>
                         <td className="py-0.5">{label}</td>
@@ -161,6 +186,7 @@ function Tresorerie() {
           </>
         )}
 
+        {tab === 'comptes' && (<>
         <div className="invoice-filters mb-3">
           <h2 className="me-2 text-base font-semibold">Journal</h2>
           {[['all', 'Tout'], ['caisse', 'Caisse'], ['banque', 'Banque']].map(([k, l]) => (
@@ -199,6 +225,7 @@ function Tresorerie() {
             </table>
           </div>
         )}
+        </>)}
       </Main>
 
       <NewExpenseDialog open={!!dialog?.newExpense} onOpenChange={close} onSaved={reload} balances={balances} />

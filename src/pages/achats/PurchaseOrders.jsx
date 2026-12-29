@@ -2,6 +2,7 @@
 //  - sur la demande : « Générer les bons d'achat » (aperçu, un bon par fournisseur retenu) et suivi des bons ;
 //  - page « Bons d'achat » : tous les bons, filtrés par fournisseur, client et état.
 // États : généré -> envoyé (en attente de réponse) -> confirmé -> reçu ; annulé avec motif.
+import { downloadPdf } from '@/lib/pdfMarks'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
@@ -32,7 +33,7 @@ export const PO_STATUS = {
 const NEXT = { genere: ['envoye', 'Marquer envoyé'], envoye: ['confirme', 'Confirmé par le fournisseur'], confirme: ['recu', 'Marchandise reçue'] }
 const TONE = { neutral: 'bg-muted text-foreground', warn: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100', info: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100', ok: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100', muted: 'bg-muted text-muted-foreground line-through' }
 export const PoBadge = ({ status }) => <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${TONE[PO_STATUS[status]?.tone || 'neutral']}`}>{PO_STATUS[status]?.label || status}</span>
-const downloadPO = (o) => downloadFile(`${API}/purchase-orders/${o._id}/pdf`, `${o.number}.pdf`)
+const downloadPO = (o) => downloadPdf(`${API}/purchase-orders/${o._id}/pdf`, `${o.number}.pdf`)
 
 // actions sur un bon : PDF, état suivant, annulation
 function PoActions({ order, onChanged }) {

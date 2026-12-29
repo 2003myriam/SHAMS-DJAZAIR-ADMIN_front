@@ -14,6 +14,7 @@ import { API, authHeaders, formatDate } from '../demandes/pipeline'
 import { useDebounced } from '../demandes/useDebounced'
 import { PARTY_KINDS } from './financeLabels'
 import { errorMessage } from './common'
+import { ExportExcelButton } from './ExportExcel'
 import { NewSupplierInvoiceDialog, PartyDialog, SupplierInvoiceDialog, SupplierPaymentDialog, SupplierStateBadge } from './SupplierDialogs'
 import '../products/Produits.css'
 import '../demandes/Demandes.css'
@@ -60,12 +61,11 @@ function FournisseursAPayer() {
             <h1 className="produits__title">Fournisseurs à payer</h1>
             <p className="produits__subtitle">Factures reçues des fournisseurs et sous-traitants. Une avance payée avant la facture est déduite ensuite.</p>
           </div>
-          {canCreate && (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => setNewPayment(true)}><Banknote /> Paiement ou avance</Button>
-              <Button onClick={() => setNewInvoice(true)}><Plus /> Facture fournisseur</Button>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <ExportExcelButton kind="purchases" />
+            {canCreate && <Button variant="outline" onClick={() => setNewPayment(true)}><Banknote /> Paiement ou avance</Button>}
+            {canCreate && <Button onClick={() => setNewInvoice(true)}><Plus /> Facture fournisseur</Button>}
+          </div>
         </div>
 
         {data && (

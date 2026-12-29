@@ -1,6 +1,7 @@
 // Proformas d'une demande : émettre (validité, délais, paiement), télécharger le PDF, annuler (avec motif),
 // enregistrer le bon de commande du client (proforma acceptée) puis créer la facture.
 // Une proforma émise est figée : pour corriger, on l'annule et on en émet une nouvelle.
+import { downloadPdf } from '@/lib/pdfMarks'
 import { useCallback, useEffect, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
@@ -17,7 +18,7 @@ import { downloadFile } from '@/lib/download'
 import { API, authHeaders, formatDate } from '../pipeline'
 import { AcceptProformaDialog, CreateInvoiceDialog } from './InvoiceFromProforma'
 
-const downloadProforma = (proforma) => downloadFile(`${API}/proformas/${proforma._id}/pdf`, `${proforma.number}.pdf`)
+const downloadProforma = (proforma) => downloadPdf(`${API}/proformas/${proforma._id}/pdf`, `${proforma.number}.pdf`)
 
 export function ProformasCard({ demande, onChanged, invoices = [] }) {
   const canQuote = usePermission('devis', 'update')
@@ -141,7 +142,7 @@ export function ProformasCard({ demande, onChanged, invoices = [] }) {
       <CreateInvoiceDialog
         proforma={invoiceTarget}
         onOpenChange={(o) => !o && setInvoiceTarget(null)}
-        onCreated={(inv) => { setInvoiceTarget(null); refresh(); downloadFile(`${API}/invoices/${inv._id}/pdf`, `${inv.number}.pdf`) }}
+        onCreated={(inv) => { setInvoiceTarget(null); refresh(); downloadPdf(`${API}/invoices/${inv._id}/pdf`, `${inv.number}.pdf`) }}
       />
     </section>
   )

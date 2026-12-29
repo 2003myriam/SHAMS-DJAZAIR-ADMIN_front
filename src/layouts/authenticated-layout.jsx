@@ -1,6 +1,7 @@
 // Mise en page principale : les 2 sidebars à gauche et la page affichée à droite.
 // Elle entoure toutes les pages internes (voir App.jsx) : c'est donc ici qu'on
 // vérifie que l'utilisateur est connecté avant d'afficher quoi que ce soit.
+import { PdfMarksDialog } from '@/lib/pdfMarks'
 import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { getCookie } from '@/lib/cookies'
@@ -91,6 +92,7 @@ export function AuthenticatedLayout() {
         <SidebarInset>
           {allowed ? <Outlet /> : <AccessDenied />}
         </SidebarInset>
+        <PdfMarksDialog />
       </SidebarProvider>
     </SearchProvider>
   )

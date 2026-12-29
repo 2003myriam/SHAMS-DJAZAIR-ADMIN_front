@@ -1,4 +1,6 @@
 // En-tête en haut des pages : bouton sidebar, barre de recherche (Ctrl+K), contenu de la page, bouton dark mode.
+import { useAuthStore } from '@/stores/auth-store'
+import { hasPermission } from '@/config/haspermission'
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { Separator } from '@/components/ui/separator'
@@ -21,8 +23,9 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
 // étiquette + page ouverte au clic, selon le type de notification
-const TYPE_LABELS = { commande: 'Commande', demande: 'Demande', devis: 'Devis', audit: 'Audit', intervention: 'Intervention' }
+const TYPE_LABELS = { commande: 'Commande', demande: 'Demande', devis: 'Devis', audit: 'Audit', intervention: 'Intervention', rh: 'RH' }
 const notifLink = (notif) => {
+  if (notif.type === 'rh') return hasPermission(useAuthStore.getState().auth.user?.role, 'hr', 'read') ? '/rh' : '/mon-espace-rh'
   const id = notif.relatedId?._id || notif.relatedId
   if (!id) return '/notification'
   if (notif.type === 'intervention') return `/interventions/${id}`

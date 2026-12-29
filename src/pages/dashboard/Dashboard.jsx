@@ -79,7 +79,23 @@ export function Dashboard() {
   const actions = data?.pipeline?.actions || []
   const alerts = data?.alerts || {}
   const alertCount = (alerts.lateOrders?.length || 0) + (alerts.unansweredPOs?.length || 0) + (alerts.unsignedDocs?.length || 0) + (alerts.interventionsToInvoice?.count || 0)
-  const nothing = data && !todo.total && !today.length && !actions.length && !alertCount && !data?.mission?.length && !data?.missionToSettle
+  // comptable / admin (29/12) : chèques à remettre ou en attente, pièces non déclarées des mois passés
+  const fin = data?.finance || {}
+  const financeAlerts = [
+    fin.cheques?.toDeposit?.count > 0 && { key: 'dep', to: '/tresorerie?onglet=cheques', badge: 'Chèques', text: `${fin.cheques.toDeposit.count} chèque(s) reçu(s) à remettre en banque · ${formatDA(fin.cheques.toDeposit.amount)} DA` },
+    fin.cheques?.staleDeposited > 0 && { key: 'stale', to: '/tresorerie?onglet=cheques', badge: 'Chèques', text: `${fin.cheques.staleDeposited} chèque(s) remis depuis plus de ${fin.cheques.staleDays} jours, pas encore encaissé(s) : vérifiez le relevé` },
+    fin.undeclared?.count > 0 && { key: 'decl', to: '/factures?declarer=1', badge: 'Déclaration', text: `${fin.undeclared.count} facture(s) ou avoir(s) des mois passés non déclaré(s) · TVA ${formatDA(fin.undeclared.tva)} DA` },
+  ].filter(Boolean)
+  // RH (29/12) : demandes et arrêts à traiter (RH), arrêts maladie sur des interventions (admin), mes documents (tous)
+  const hr = data?.hr || {}
+  const hrAlerts = [
+    ...(data?.absencesToDecide || []).map((i) => ({ key: `abs-${i._id}`, to: `/interventions/${i._id}`, badge: 'Arrêt maladie', text: `${i.number} : un ingénieur affecté est en arrêt maladie — maintenir ou refuser` })),
+    hr.requests > 0 && { key: 'req', to: '/rh?onglet=demandes', badge: 'RH', text: `${hr.requests} demande(s) de document à traiter` },
+    hr.toConfirm > 0 && { key: 'sick', to: '/rh?onglet=arrets', badge: 'RH', text: `${hr.toConfirm} arrêt(s) maladie : certificat à recevoir${hr.noCertificate ? ` (${hr.noCertificate} sans certificat déposé)` : ''}` },
+    data?.myHr?.newPayslips > 0 && { key: 'slip', to: '/mon-espace-rh', badge: 'Mon espace RH', text: `${data.myHr.newPayslips} nouvelle(s) fiche(s) de paie disponible(s)` },
+    data?.myHr?.readyDocs > 0 && { key: 'doc', to: '/mon-espace-rh?onglet=demandes', badge: 'Mon espace RH', text: `${data.myHr.readyDocs} document(s) prêt(s) à télécharger` },
+  ].filter(Boolean)
+  const nothing = data && !todo.total && !today.length && !actions.length && !alertCount && !financeAlerts.length && !hrAlerts.length && !data?.mission?.length && !data?.missionToSettle
 
   return (
     <>
@@ -197,6 +213,38 @@ export function Dashboard() {
                       <span className="intervention-late-badge">{d.kind === 'bl' ? 'Bon de livraison' : 'Service fait'} non signé</span>
                     </span>
                     <span className="intervention-card__line">{d.client || '-'} · {d.ref} · du {new Date(d.date).toLocaleDateString('fr-FR')}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {financeAlerts.length > 0 && (
+          <section className="suivi-section">
+            <h2 className="intervention-section-title">Finance</h2>
+            <div className="grid gap-2">
+              {financeAlerts.map((a) => (
+                <Link key={a.key} to={a.to} className="suivi-row myday-row">
+                  <span className="suivi-row__main">
+                    <span className="suivi-row__top"><span className="intervention-late-badge">{a.badge}</span></span>
+                    <span className="intervention-card__line">{a.text}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {hrAlerts.length > 0 && (
+          <section className="suivi-section">
+            <h2 className="intervention-section-title">RH</h2>
+            <div className="grid gap-2">
+              {hrAlerts.map((a) => (
+                <Link key={a.key} to={a.to} className="suivi-row myday-row">
+                  <span className="suivi-row__main">
+                    <span className="suivi-row__top"><span className="intervention-late-badge">{a.badge}</span></span>
+                    <span className="intervention-card__line">{a.text}</span>
                   </span>
                 </Link>
               ))}

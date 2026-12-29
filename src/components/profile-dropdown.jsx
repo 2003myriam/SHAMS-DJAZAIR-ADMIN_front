@@ -23,6 +23,7 @@ const ROLES = {
   sales: 'Commercial',
   engineer: 'Ingénieur',
   comptable: 'Comptable',
+  rh: 'RH',
 }
 
 export function ProfileDropdown() {

@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, } from '@/components/ui/sheet'
 import { toast } from "sonner"
 import '../../marques/Marque.css'
+import { DGI_NIF_URL, fiscalWarning } from '@/lib/fiscalIds'
 
 const EMPTY_FORM = {
     name: '',
@@ -301,6 +302,8 @@ export function CompanySheet({ open, onOpenChange, company, onCompanyCreated }) 
                                 value={form.NIF}
                                 onChange={(e) => setForm({ ...form, NIF: e.target.value })}
                             />
+                            {fiscalWarning('NIF', form.NIF) && <p className="text-xs text-amber-700">{fiscalWarning('NIF', form.NIF)}</p>}
+                            {form.NIF.trim() && <a href={DGI_NIF_URL} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-800 underline underline-offset-2">Vérifier le NIF sur le portail de la DGI</a>}
                         </div>
 
                         <div className="produit-sheet__field">
@@ -311,6 +314,7 @@ export function CompanySheet({ open, onOpenChange, company, onCompanyCreated }) 
                                 value={form.NIS}
                                 onChange={(e) => setForm({ ...form, NIS: e.target.value })}
                             />
+                            {fiscalWarning('NIS', form.NIS) && <p className="text-xs text-amber-700">{fiscalWarning('NIS', form.NIS)}</p>}
                         </div>
 
                         <div className="produit-sheet__field">
@@ -321,6 +325,7 @@ export function CompanySheet({ open, onOpenChange, company, onCompanyCreated }) 
                                 value={form.RC}
                                 onChange={(e) => setForm({ ...form, RC: e.target.value })}
                             />
+                            {fiscalWarning('RC', form.RC) && <p className="text-xs text-amber-700">{fiscalWarning('RC', form.RC)}</p>}
                         </div>
 
                         <div className="produit-sheet__field">
@@ -331,6 +336,7 @@ export function CompanySheet({ open, onOpenChange, company, onCompanyCreated }) 
                                 value={form.AI}
                                 onChange={(e) => setForm({ ...form, AI: e.target.value })}
                             />
+                            {fiscalWarning('AI', form.AI) && <p className="text-xs text-amber-700">{fiscalWarning('AI', form.AI)}</p>}
                         </div>
                     </section>
 

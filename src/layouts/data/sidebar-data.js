@@ -2,7 +2,7 @@
 // Pour ajouter un lien : l'ajouter dans MENU_ITEMS2 avec le bon "parent".
 import { LayoutDashboard } from 'lucide-react'
 import { AiOutlineProduct } from 'react-icons/ai'
-import { FiCreditCard, FiFileText, FiSettings, FiShoppingCart, FiTool, FiUsers } from "react-icons/fi";
+import { FiBriefcase, FiCreditCard, FiFileText, FiSettings, FiShoppingCart, FiTool, FiUsers } from "react-icons/fi";
 import { RiContactsBook2Line } from "react-icons/ri";
 import { FaRegBell } from "react-icons/fa";
 import { hasPermission } from '@/config/haspermission'
@@ -18,6 +18,8 @@ export const MENU_ITEMS = [
   { key: 'Finance', label: 'Finance', icon: FiCreditCard, roles: [...SALES, 'comptable'] },
   { key: 'Customers', label: 'Clients', icon: FiUsers, roles: [...SALES, 'comptable'] },
   { key: 'Products', label: 'Catalogue', icon: AiOutlineProduct, roles: [...SALES, 'engineer'] },
+  // RH (29/12) : tout employé a son espace ; la gestion est réservée à l'admin et au RH
+  { key: 'RH', label: 'RH', icon: FiBriefcase },
   { key: 'Contacts', label: 'Adresses utiles', icon: RiContactsBook2Line },
   { key: 'Parametres', label: 'Administration', icon: FiSettings },
 ]
@@ -34,6 +36,7 @@ export const MENU_ITEMS2 = [
   // page ouverte par les boutons « Ajouter une demande » : pas dans le menu, seulement dans Ctrl+K
   {key: 'NewDemande', label: 'Ajouter une demande',parent: 'Orders',path: '/demandes/nouvelle', permission: ['devis', 'create'], hideInSidebar: true,},
   // ACHATS
+  {key: 'QuoteRequests', label: 'Demandes de devis', parent: 'Purchases', path: '/demandes-devis-fournisseurs', permission: ['purchaseOrders', 'read'],},
   {key: 'PurchaseOrders', label: "Bons d'achat",parent: 'Purchases',path: '/bons-achat', permission: ['purchaseOrders', 'read'],},
   {key: 'ImportCosts', label: "Calcul de coût d'import",parent: 'Purchases',path: '/calcul-import', permission: ['importCosts', 'read'],},
   {key: 'NewImportCost', label: "Nouveau calcul d'import",parent: 'Purchases',path: '/calcul-import/nouveau', permission: ['importCosts', 'create'], hideInSidebar: true,},
@@ -45,13 +48,13 @@ export const MENU_ITEMS2 = [
   {key: 'MyInterventions', label: 'À venir',parent: 'Interventions',path: '/interventions', permission: ['interventions', 'read'],},
   // pages ouvertes par les boutons « Planifier une intervention » : pas dans le menu, seulement dans Ctrl+K
   {key: 'NewIntervention', label: 'Planifier une intervention',parent: 'Interventions',path: '/interventions/nouvelle', permission: ['interventions', 'create'], hideInSidebar: true,},
-  // FINANCE (la vue d'ensemble d'abord)
-  {key: 'WhoOwes', label: 'Qui doit quoi',parent: 'Finance',path: '/qui-doit-quoi', permission: ['invoices', 'read'],},
+  // FINANCE (29/12) : ce qu'on facture, ce qu'on doit, ce qu'on dépense, puis la trésorerie et le bénéfice
   {key: 'Invoices', label: 'Factures clients',parent: 'Finance',path: '/factures', permission: ['invoices', 'read'],},
+  {key: 'WhoOwes', label: 'Qui doit quoi',parent: 'Finance',path: '/qui-doit-quoi', permission: ['invoices', 'read'],},
   {key: 'SupplierInvoices', label: 'Fournisseurs à payer',parent: 'Finance',path: '/fournisseurs-a-payer', permission: ['supplierInvoices', 'read'],},
-  {key: 'Treasury', label: 'Trésorerie',parent: 'Finance',path: '/tresorerie', permission: ['treasury', 'read'],},
   {key: 'Expenses', label: 'Dépenses',parent: 'Finance',path: '/depenses', permission: ['expenses', 'read'],},
   {key: 'MissionExpenses', label: 'Frais de mission',parent: 'Finance',path: '/frais-mission', permission: ['treasury', 'read'],},
+  {key: 'Treasury', label: 'Trésorerie',parent: 'Finance',path: '/tresorerie', permission: ['treasury', 'read'],},
   {key: 'Profit', label: 'Bénéfice',parent: 'Finance',path: '/benefice', permission: ['profit', 'read'],},
   // CLIENTS (clients et prospects : une page à deux onglets)
   {key: 'CommercialClients', label: 'Clients et prospects',parent: 'Customers',path: '/clients-commerciaux', permission: ['customers', 'read'],},
@@ -61,6 +64,9 @@ export const MENU_ITEMS2 = [
   {key: 'Products', label: 'Produits',parent: 'Products',path: '/produits',},
   {key: 'Brands', label: 'Marques',parent: 'Products',path: '/marques',},
   {key: 'Categories', label: 'Catégories',parent: 'Products',path: '/categorie',},
+  // RH
+  {key: 'MyHr', label: 'Mon espace RH',parent: 'RH',path: '/mon-espace-rh',},
+  {key: 'HrManagement', label: 'Gestion RH',parent: 'RH',path: '/rh', permission: ['hr', 'read'],},
   // ADRESSES UTILES
   {key: 'UsefulAddresses', label: 'Adresses utiles',parent: 'Contacts',path: '/adresses-utiles',},
   // ADMINISTRATION : employés + paramètres de la société (admin)

@@ -4,7 +4,7 @@ import axios from 'axios'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { saveAs } from 'file-saver'
-import { Clock, Download, Globe, Mail, MapPin, Pencil, Phone, Plus, SearchIcon, Trash2, X } from 'lucide-react'
+import { Clock, Download, Globe, Mail, MapPin, Pencil, Phone, Plus, SearchIcon, Trash2, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,7 @@ import '../clients/Clients.css'
 import './Entreprises.css'
 import { CompanySheet } from './components/CompanySheet'
 import DeleteCompany from './components/DeleteCompany'
+import { ImportCompanies } from './components/ImportCompanies'
 import { usePermission } from '@/hooks/usePermission'
 
 function Entreprises() {
@@ -42,6 +43,7 @@ function Entreprises() {
     // Ajout : panneau latéral ouvert ou fermé
     // ==========================================
     const [sheetOpen, setSheetOpen] = useState(false)
+    const [importOpen, setImportOpen] = useState(false)
     // entreprise en cours de modification (null = création)
     const [currentCompany, setCurrentCompany] = useState(null)
 
@@ -183,6 +185,12 @@ function Entreprises() {
                             </Button>
                         )}
                         {canCreate && (
+                            <Button variant="outline" onClick={() => setImportOpen(true)}>
+                                <Upload />
+                                Importer
+                            </Button>
+                        )}
+                        {canCreate && (
                           <Button onClick={() => {
                               setCurrentCompany(null)
                               setSheetOpen(true)
@@ -309,6 +317,7 @@ function Entreprises() {
             />
 
             {/* Confirmation de suppression */}
+            <ImportCompanies open={importOpen} onOpenChange={setImportOpen} onDone={() => getCompanies(1)} />
             <DeleteCompany
                 open={deleteDialogOpen}
                 onOpenChange={setDeleteDialogOpen}

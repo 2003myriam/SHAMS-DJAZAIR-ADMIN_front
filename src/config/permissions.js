@@ -26,6 +26,7 @@ const permissions = {
     deliveries: ["read", "create", "update", "delete"],
     missionExpenses: ["read", "create", "update", "delete"],
     profit: ['read', 'update'],
+    hr: ["read", "create", "update", "delete"],
   },
 
   sales_manager: {
@@ -54,6 +55,7 @@ const permissions = {
     deliveries: ["read", "create", "update"],
     missionExpenses: ["read"],
     profit: [],
+    hr: [],
   },
 
   sales: {
@@ -82,6 +84,7 @@ const permissions = {
     deliveries: ["read", "create", "update"],
     missionExpenses: ["read"],
     profit: [],
+    hr: [],
   },
 
   engineer: {
@@ -108,6 +111,7 @@ const permissions = {
     deliveries: [],
     missionExpenses: ["read", "create"],
     profit: [],
+    hr: [],
   },
 
   comptable: {
@@ -134,8 +138,36 @@ const permissions = {
     deliveries: ["read"],
     missionExpenses: ["read"],
     profit: ['read', 'update'],
+    hr: [],
   },
 
+  // RH (29/12) : dossiers, fiches de paie, arrêts maladie, demandes ; l'espace personnel est ouvert à tous
+  rh: {
+    products: [],
+    employees: [],
+    brand: [],
+    company: [],
+    devis: [],
+    orders: [],
+    suppliers: [],
+    categories: [],
+    customers: [],
+    audits: [],
+    interventions: [],
+    settings: ["read"],
+    invoices: [],
+    payments: [],
+    creditNotes: [],
+    treasury: [],
+    expenses: [],
+    supplierInvoices: [],
+    importCosts: [],
+    purchaseOrders: [],
+    deliveries: [],
+    missionExpenses: [],
+    profit: [],
+    hr: ["read", "create", "update"],
+  },
   customer: {
     products: [],
     employees: [],
@@ -160,6 +192,7 @@ const permissions = {
     deliveries: [],
     missionExpenses: [],
     profit: [],
+    hr: [],
   },
 };
 

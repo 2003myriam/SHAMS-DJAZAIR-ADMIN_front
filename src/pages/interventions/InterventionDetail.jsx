@@ -17,6 +17,7 @@ import {
 import { InterventionStatus } from './components/InterventionStatus'
 import { InterventionActions } from './components/InterventionActions'
 import { OfficeActions } from './components/OfficeActions'
+import { AbsencePanel } from './components/AbsencePanel'
 import { ServiceCompletionCard } from '../demandes/components/Fulfillment'
 import { MissionCard, ResponsibleRow } from './components/MissionCard'
 import { BillingCard } from './components/InterventionBilling'
@@ -110,6 +111,7 @@ function InterventionDetail() {
           <div className="demande-detail__main">
             <InterventionActions intervention={i} actions={actions} onDone={() => setVersion((v) => v + 1)} />
             <OfficeActions intervention={i} actions={actions} onDone={() => setVersion((v) => v + 1)} />
+            <AbsencePanel intervention={i} onDone={() => setVersion((v) => v + 1)} />
 
             <section className="demande-card">
               <h2 className="demande-card__title">Intervention</h2>

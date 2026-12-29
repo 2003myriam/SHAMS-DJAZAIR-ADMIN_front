@@ -3,6 +3,7 @@
 //  - InvoiceForm : facture directe sans proforma — lignes mélangées (forfait, jours × ingénieurs, heures),
 //    dépenses de mission refacturées avec une majoration, remise (par ligne OU globale), TVA 19 %.
 //    Le net à payer est calculé ici puis recalculé par le serveur, qui refuse s'il diffère.
+import { downloadPdf } from '@/lib/pdfMarks'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
@@ -12,7 +13,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { usePermission } from '@/hooks/usePermission'
-import { downloadFile } from '@/lib/download'
 import { computeInvoiceMath, computeStamp, formatDA, parseDA, parsePercent, priceFromMarkup } from '@/lib/money'
 import { PAYMENT_MODES, todayDZ } from '../../factures/invoiceLabels'
 import { InvoiceDialog, StateBadge } from '../../factures/InvoiceDialog'
@@ -199,7 +199,7 @@ function InvoiceForm({ intervention, onClose, onCreated }) {
         expectedTotalDue: computed.totalDue,
       }, { headers: authHeaders() })
       toast.success(res.data.message)
-      downloadFile(`${API}/invoices/${res.data.data._id}/pdf`, `${res.data.data.number}.pdf`)
+      downloadPdf(`${API}/invoices/${res.data.data._id}/pdf`, `${res.data.data.number}.pdf`)
       onCreated(res.data.data)
     } catch (error) {
       toast.error(errorMessage(error, "Impossible d'émettre la facture."))

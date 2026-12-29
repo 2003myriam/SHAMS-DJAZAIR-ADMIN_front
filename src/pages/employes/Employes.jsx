@@ -22,6 +22,7 @@ const ROLES = {
     sales: 'Commercial',
     engineer: 'Ingénieur',
     comptable: 'Comptable',
+    rh: 'RH',
 }
 
 function Employes() {

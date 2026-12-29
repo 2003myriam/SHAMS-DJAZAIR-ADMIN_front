@@ -8,11 +8,13 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { usePermission } from '@/hooks/usePermission'
-import { formatDA, formatRate } from '@/lib/money'
+import { formatDA, formatRate, parseDA, toInputDA } from '@/lib/money'
 import { downloadFile } from '@/lib/download'
 import { API, authHeaders, formatDate } from '../demandes/pipeline'
 import { todayDZ } from '../factures/invoiceLabels'
 import { ACCOUNTS, OUT_METHODS, monthLabel } from './financeLabels'
+import { ChequeBadge } from './Cheques'
+import { SalarySickPanel } from './SalarySickPanel'
 import {
   CategorySelect, Field, ReasonForm, SelectField, VatLinesEditor, emptyVatRows, errorMessage, notify, readVatForm, useCategories,
 } from './common'
@@ -49,6 +51,7 @@ function ExpenseForm({ onDone, onCancel, balances }) {
   const set = (k) => (v) => setForm((f) => {
     const next = { ...f, [k]: v }
     if (k === 'method' && v === 'especes') next.account = 'caisse'
+    if (k === 'method' && v === 'cheque') next.account = 'banque' // chèque : tiré sur la banque, suivi jusqu'au débit
     if (k === 'account' && v === 'banque' && f.method === 'especes') next.method = 'virement'
     return next
   })
@@ -106,12 +109,24 @@ function ExpenseForm({ onDone, onCancel, balances }) {
         )}
       </div>
       <VatLinesEditor rows={rows} onRows={setRows} other={other} onOther={setOther} htLabel="Montant HT (DA) — sans TVA : laissez 0 %" />
+      {isSalary && (
+        <SalarySickPanel month={form.period || form.date?.slice(0, 7)} onApply={(amount, text) => {
+          const current = parseDA(rows[0]?.ht) || 0
+          if (amount > current) return toast.error('La déduction dépasse le montant saisi : saisissez d\'abord le total des salaires.')
+          setRows((r) => [{ ...r[0], ht: toInputDA(current - amount) }, ...r.slice(1)])
+          setForm((f) => ({ ...f, note: [f.note, text].filter(Boolean).join(' — ').slice(0, 300) }))
+          toast.success(`${formatDA(amount)} DA retirés du montant (noté dans la remarque)`)
+        }} />
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField id="exp-method" label="Moyen de paiement" value={form.method} onChange={set('method')} options={OUT_METHODS} />
-        <SelectField id="exp-account" label="Sorti de" value={form.account} onChange={set('account')} options={ACCOUNTS} disabled={form.method === 'especes'} />
-        <Field id="exp-ref" label="Référence (n° de chèque, de reçu...)">
+        <SelectField id="exp-account" label="Sorti de" value={form.account} onChange={set('account')} options={ACCOUNTS} disabled={form.method === 'especes' || form.method === 'cheque'} />
+        <Field id="exp-ref" label={form.method === 'cheque' ? 'N° du chèque *' : 'Référence (n° de reçu...)'}>
           <Input id="exp-ref" maxLength={100} value={form.reference} onChange={(e) => set('reference')(e.target.value)} />
         </Field>
+        {form.method === 'cheque' && (
+          <p className="text-xs text-muted-foreground sm:col-span-2">Le chèque ne sort du solde de la banque qu'une fois débité : cochez-le dans Trésorerie, onglet Chèques.</p>
+        )}
         <Field id="exp-file" label="Justificatif (facultatif)" hint="PDF ou photo, 10 Mo. Sans justificatif, la dépense est signalée.">
           <Input id="exp-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         </Field>
@@ -125,7 +140,7 @@ function ExpenseForm({ onDone, onCancel, balances }) {
       )}
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}>Annuler</Button>
-        <Button onClick={submit} disabled={sending}>{sending ? 'Enregistrement...' : 'Enregistrer la dépense'}</Button>
+        <Button onClick={submit} disabled={sending || (form.method === 'cheque' && !form.reference.trim())}>{sending ? 'Enregistrement...' : 'Enregistrer la dépense'}</Button>
       </div>
     </div>
   )
@@ -185,7 +200,7 @@ function ExpenseDetail({ expenseId, onChanged }) {
       <div className="invoice-facts">
         <div><span>Date</span>{formatDate(e.date)}</div>
         <div><span>Catégorie</span>{e.categoryName}{e.scfAccount ? ` (compte ${e.scfAccount})` : ''}</div>
-        <div><span>Payé par</span>{OUT_METHODS[e.method]} — {ACCOUNTS[e.account]}</div>
+        <div><span>Payé par</span>{OUT_METHODS[e.method]} — {ACCOUNTS[e.account]}{e.cheque && <ChequeBadge status={e.cheque.status} className="ms-1" />}</div>
         <div><span>Référence</span>{e.reference || '—'}</div>
         {e.period && <div><span>Mois concerné</span>{monthLabel(e.period)}</div>}
         <div><span>Saisie par</span>{e.createdBy ? `${e.createdBy.firstName} ${e.createdBy.lastName}` : '—'}</div>

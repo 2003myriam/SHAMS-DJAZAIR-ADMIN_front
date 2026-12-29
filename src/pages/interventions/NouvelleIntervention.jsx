@@ -179,7 +179,7 @@ function NouvelleIntervention() {
   // on vérifie le créneau pour TOUS les ingénieurs : chacun est affiché « libre » ou « pris »
   const slotKey = slotReady ? `${start.toISOString()}|${end.toISOString()}|${engineers.length}` : ''
   const debouncedSlotKey = useDebounced(slotKey, 300)
-  const [availability, setAvailability] = useState({ key: '', conflicts: [] })
+  const [availability, setAvailability] = useState({ key: '', conflicts: [], absences: [] })
   useEffect(() => {
     if (!debouncedSlotKey || engineers.length === 0) return
     const [s, e] = debouncedSlotKey.split('|')
@@ -190,7 +190,7 @@ function NouvelleIntervention() {
         { engineers: engineers.map((u) => u._id), start: s, end: e },
         { headers: authHeaders() }
       )
-      .then((res) => !cancelled && setAvailability({ key: debouncedSlotKey, conflicts: res.data.conflicts || [] }))
+      .then((res) => !cancelled && setAvailability({ key: debouncedSlotKey, conflicts: res.data.conflicts || [], absences: res.data.absences || [] }))
       .catch(() => {})
     return () => {
       cancelled = true
@@ -198,6 +198,9 @@ function NouvelleIntervention() {
   }, [debouncedSlotKey, engineers])
   const checked = slotReady && availability.key === slotKey
   const conflicts = checked ? availability.conflicts : []
+  // RH (29/12) : ingénieurs en arrêt maladie sur ce créneau (avertissement seulement)
+  const absentBy = Object.fromEntries((checked ? availability.absences || [] : []).map((a) => [a.userId, a]))
+  const selectedAbsent = form.engineers.map((id) => absentBy[id]).filter(Boolean)
 
   // ingénieur -> interventions qui le bloquent sur ce créneau
   const busyByEngineer = {}
@@ -257,7 +260,7 @@ function NouvelleIntervention() {
     } catch (error) {
       toast.error(error.response?.data?.message || "Impossible de planifier l'intervention.")
       // le créneau a pu être pris entre-temps : on revérifie
-      if (error.response?.status === 409) setAvailability({ key: '', conflicts: [] })
+      if (error.response?.status === 409) setAvailability({ key: '', conflicts: [], absences: [] })
     } finally {
       setSaving(false)
     }
@@ -455,7 +458,7 @@ function NouvelleIntervention() {
                       <span className="client__avatar">{(u.firstName?.[0] || '').toUpperCase()}</span>
                       <span className="intervention-engineer__name">{personName(u)}</span>
                       {checked && (
-                        <span className="intervention-engineer__state">{busy ? `pris (${busy.map((c) => c.number).join(', ')})` : 'libre'}</span>
+                        <span className="intervention-engineer__state">{busy ? `pris (${busy.map((c) => c.number).join(', ')})` : absentBy[u._id] ? 'en arrêt maladie' : 'libre'}</span>
                       )}
                     </button>
                   )
@@ -464,6 +467,15 @@ function NouvelleIntervention() {
             </div>
             <ResponsiblePicker engineers={engineers} selectedIds={form.engineers} value={form.responsible} onChange={(v) => set({ responsible: v })} />
 
+            {selectedAbsent.length > 0 && (
+              <div className="intervention-conflict">
+                <AlertTriangle />
+                <div>
+                  {selectedAbsent.map((a) => <p key={a.leaveId}><strong>{a.name}</strong> est en arrêt maladie du {a.startDay.slice(8, 10)}/{a.startDay.slice(5, 7)} au {a.endDay.slice(8, 10)}/{a.endDay.slice(5, 7)}.</p>)}
+                  <p className="intervention-hint">Vous pouvez le garder : l'admin sera prévenu pour le contacter et le maintenir, ou refuser (vous serez alors notifié pour le remplacer).</p>
+                </div>
+              </div>
+            )}
             {/* chevauchement : message calme + explication */}
             {hasConflict && (
               <div className="intervention-conflict">

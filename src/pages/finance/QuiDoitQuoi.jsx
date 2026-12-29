@@ -2,6 +2,7 @@
 // et ce que nous devons aux fournisseurs / sous-traitants (moins les avances versées).
 // Un commercial voit seulement la partie clients.
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { Header } from '@/layouts/header'
@@ -44,7 +45,7 @@ function QuiDoitQuoi() {
           <div className="grid gap-8">
             {data.clients && data.suppliers && (
               <div className="invoice-kpis">
-                <div className="invoice-kpi"><span>Les clients nous doivent</span><strong>{formatDA(data.clients.totals.total)} DA</strong><span>dont {formatDA(data.clients.totals.total - data.clients.totals.aging.notDue)} DA en retard</span></div>
+                <div className="invoice-kpi"><span>Les clients nous doivent</span><strong>{formatDA(data.clients.totals.total)} DA</strong><span>dont {formatDA(data.clients.totals.total - data.clients.totals.aging.notDue)} DA en retard</span>{data.clients.totals.chequesPending > 0 && <Link to="/tresorerie?onglet=cheques" className="text-xs text-sky-800 underline-offset-2 hover:underline">+ {formatDA(data.clients.totals.chequesPending)} DA en chèques reçus pas encore encaissés</Link>}</div>
                 <div className="invoice-kpi"><span>Nous devons aux fournisseurs</span><strong>{formatDA(data.suppliers.totals.owed)} DA</strong><span>dont {formatDA(data.suppliers.totals.late)} DA en retard · {formatDA(data.suppliers.totals.advances)} DA d'avances</span></div>
                 <div className="invoice-kpi"><span>Différence</span><strong><Money value={data.clients.totals.total - (data.suppliers.totals.owed - data.suppliers.totals.advances)} /></strong><span>à recevoir − à payer (net des avances)</span></div>
               </div>

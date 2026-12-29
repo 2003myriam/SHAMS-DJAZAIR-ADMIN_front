@@ -55,8 +55,8 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
       axios.post(`${API}/interventions/check-conflicts`, {
         engineers: engineers.map((u) => u._id), start: from, end: to, excludeId: intervention._id,
       }, { headers: authHeaders() })
-        .then((res) => setAvailability({ key: slotKey, conflicts: res.data.conflicts || [] }))
-        .catch(() => setAvailability({ key: slotKey, conflicts: [] }))
+        .then((res) => setAvailability({ key: slotKey, conflicts: res.data.conflicts || [], absences: res.data.absences || [] }))
+        .catch(() => setAvailability({ key: slotKey, conflicts: [], absences: [] }))
     }, 300)
     return () => clearTimeout(timer)
   }, [slotKey, engineers, intervention._id])
@@ -64,6 +64,8 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
   const checked = availability.key === slotKey && slotKey !== ''
   const busyBy = (id) => (checked ? availability.conflicts.filter((c) => c.engineers.some((x) => x._id === id)) : [])
   const selectedBusy = form.engineers.some((id) => busyBy(id).length > 0)
+  const absentOf = (id) => (checked ? (availability.absences || []).find((a) => a.userId === id) : null)
+  const selectedAbsent = form.engineers.map(absentOf).filter(Boolean)
   const responsible = responsibleFor(form.engineers, form.responsible)
   const ready = slotOk && form.engineers.length > 0 && !!responsible && (!selectedBusy || intervention.urgent)
 
@@ -130,7 +132,7 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
                     <span className="client__avatar">{(u.firstName?.[0] || '').toUpperCase()}</span>
                     <span className="intervention-engineer__name">{personName(u)}</span>
                     {checked && (
-                      <span className="intervention-engineer__state">{busy.length ? `pris (${busy.map((c) => c.number).join(', ')})` : 'libre'}</span>
+                      <span className="intervention-engineer__state">{busy.length ? `pris (${busy.map((c) => c.number).join(', ')})` : absentOf(u._id) ? 'en arrêt maladie' : 'libre'}</span>
                     )}
                   </button>
                 )
@@ -143,6 +145,11 @@ function RescheduleDialog({ intervention, open, onOpenChange, onDone }) {
               {intervention.urgent
                 ? "Créneau déjà pris : comme l'intervention est urgente, l'admin devra valider."
                 : 'Un ingénieur choisi est déjà pris sur ce créneau : choisissez un autre créneau ou un autre ingénieur.'}
+            </p>
+          )}
+          {selectedAbsent.length > 0 && (
+            <p className="intervention-notice">
+              {selectedAbsent.map((a) => `${a.name} est en arrêt maladie du ${a.startDay.slice(8, 10)}/${a.startDay.slice(5, 7)} au ${a.endDay.slice(8, 10)}/${a.endDay.slice(5, 7)}`).join(' ; ')}. Vous pouvez le garder : l'admin sera prévenu et décidera.
             </p>
           )}
           {error && <p className="intervention-notice">{error}</p>}

@@ -13,6 +13,7 @@ import { downloadFile } from '@/lib/download'
 import { API, authHeaders, formatDate } from '../demandes/pipeline'
 import { todayDZ } from '../factures/invoiceLabels'
 import { ACCOUNTS, OUT_METHODS, PARTY_KINDS, supplierInvoiceState } from './financeLabels'
+import { ChequeBadge } from './Cheques'
 import {
   CategorySelect, Field, Money, PartyPicker, ReasonForm, SelectField, VatLinesEditor, emptyVatRows, errorMessage, notify, readVatForm, useCategories,
 } from './common'
@@ -165,6 +166,7 @@ function SupplierPaymentForm({ initialParty, invoiceId, balances, onDone, onCanc
   const set = (k) => (v) => setForm((f) => {
     const next = { ...f, [k]: v }
     if (k === 'method' && v === 'especes') next.account = 'caisse'
+    if (k === 'method' && v === 'cheque') next.account = 'banque' // chèque : tiré sur la banque, suivi jusqu'au débit
     if (k === 'account' && v === 'banque' && f.method === 'especes') next.method = 'virement'
     return next
   })
@@ -233,10 +235,13 @@ function SupplierPaymentForm({ initialParty, invoiceId, balances, onDone, onCanc
           <Input id="sp-date" type="date" max={todayDZ()} value={form.date} onChange={(e) => set('date')(e.target.value)} />
         </Field>
         <SelectField id="sp-method" label="Moyen" value={form.method} onChange={set('method')} options={OUT_METHODS} />
-        <SelectField id="sp-account" label="Sorti de" value={form.account} onChange={set('account')} options={ACCOUNTS} disabled={form.method === 'especes'} />
-        <Field id="sp-ref" label="Référence (n° de chèque, de virement)">
+        <SelectField id="sp-account" label="Sorti de" value={form.account} onChange={set('account')} options={ACCOUNTS} disabled={form.method === 'especes' || form.method === 'cheque'} />
+        <Field id="sp-ref" label={form.method === 'cheque' ? 'N° du chèque *' : 'Référence (n° de virement)'}>
           <Input id="sp-ref" maxLength={100} value={form.reference} onChange={(e) => set('reference')(e.target.value)} />
         </Field>
+        {form.method === 'cheque' && (
+          <p className="text-xs text-muted-foreground sm:col-span-2">Le chèque ne sort du solde de la banque qu'une fois débité : cochez-le dans Trésorerie, onglet Chèques.</p>
+        )}
         <Field id="sp-note" label="Note (facultatif)">
           <Input id="sp-note" maxLength={300} value={form.note} onChange={(e) => set('note')(e.target.value)} />
         </Field>
@@ -280,7 +285,7 @@ function SupplierPaymentForm({ initialParty, invoiceId, balances, onDone, onCanc
       )}
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}>Annuler</Button>
-        <Button onClick={submit} disabled={sending}>{sending ? 'Enregistrement...' : 'Enregistrer le paiement'}</Button>
+        <Button onClick={submit} disabled={sending || (form.method === 'cheque' && !form.reference.trim())}>{sending ? 'Enregistrement...' : 'Enregistrer le paiement'}</Button>
       </div>
     </div>
   )
@@ -550,7 +555,7 @@ function PartyAccount({ party, onOpenInvoice, onChanged }) {
               {data.payments.map((p) => (
                 <tr key={p._id} className={p.status === 'annule' ? 'text-muted-foreground line-through-soft' : ''}>
                   <td>{formatDate(p.date)}</td>
-                  <td>{OUT_METHODS[p.method]} — {ACCOUNTS[p.account]}</td>
+                  <td>{OUT_METHODS[p.method]} — {ACCOUNTS[p.account]}{p.cheque && <ChequeBadge status={p.cheque.status} className="ms-1" />}</td>
                   <td>{p.reference || '—'}{p.status === 'annule' && <span className="block text-xs">annulé : {p.cancelReason}</span>}</td>
                   <td className="text-end whitespace-nowrap">{formatDA(p.amount)}</td>
                   <td className="text-end whitespace-nowrap">{p.unallocated > 0 ? formatDA(p.unallocated) : '—'}</td>

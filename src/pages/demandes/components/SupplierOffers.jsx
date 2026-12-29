@@ -26,6 +26,7 @@ import { ColumnSelect, TableFileButton, fileSummary } from './TableImport'
 const errorMessage = (error, fallback) => error?.response?.data?.message || fallback
 
 const sourceLabel = (o) => {
+  if (o.quoteRequestNumber) return `réponse à ${o.quoteRequestNumber}`
   if (o.source === 'import') return `calcul ${o.importNumber || "d'import"}`
   if (o.source === 'excel') return 'fichier du fournisseur'
   if (o.source === 'historique') return "repris de l'historique"
@@ -46,10 +47,26 @@ function OfferDialog({ demande, offers, open, onOpenChange, onSaved }) {
   const [table, setTable] = useState(null)
   const [map, setMap] = useState({ reference: null, price: null })
   const [sending, setSending] = useState(false)
+  // réponse à une demande de devis (29/12) : celles de la demande pour ce fournisseur
+  const [quotes, setQuotes] = useState([])
+  const [quoteId, setQuoteId] = useState('')
+  useEffect(() => {
+    if (!open || !party) return undefined
+    let alive = true
+    axios.get(`${API}/quote-requests`, { headers: authHeaders(), params: { demandeId: demande._id, partyId: party.id } })
+      .then((r) => {
+        if (!alive) return
+        const list = r.data.data.filter((q) => q.status !== 'annulee')
+        setQuotes(list)
+        setQuoteId(list.find((q) => q.status !== 'repondue')?._id || '')
+      })
+      .catch(() => alive && setQuotes([]))
+    return () => { alive = false }
+  }, [open, party, demande._id])
 
   const lines = demande.products
   const close = (o) => {
-    if (!o) { setParty(null); setPrices({}); setTable(null); setFromFile(false); setDate(todayDZ()) }
+    if (!o) { setParty(null); setPrices({}); setTable(null); setFromFile(false); setDate(todayDZ()); setQuotes([]); setQuoteId('') }
     onOpenChange(o)
   }
 
@@ -107,7 +124,7 @@ function OfferDialog({ demande, offers, open, onOpenChange, onSaved }) {
     setSending(true)
     try {
       const res = await axios.post(`${API}/demandes/${demande._id}/offers`,
-        { party: { kind: party.kind, id: party.id }, date, source: fromFile ? 'excel' : 'manuel', lines: body }, { headers: authHeaders() })
+        { party: { kind: party.kind, id: party.id }, date, source: fromFile ? 'excel' : 'manuel', lines: body, quoteRequestId: (party && quotes.some((q) => q._id === quoteId)) ? quoteId : null }, { headers: authHeaders() })
       toast.success(res.data.message)
       onSaved()
       close(false)
@@ -136,6 +153,15 @@ function OfferDialog({ demande, offers, open, onOpenChange, onSaved }) {
               <Input id="offer-date" type="date" value={date} max={todayDZ()} onChange={(e) => setDate(e.target.value)} />
             </div>
           </div>
+          {party && quotes.length > 0 && (
+            <div className="grid gap-1.5">
+              <Label htmlFor="offer-quote">Réponse à la demande de devis</Label>
+              <select id="offer-quote" className="h-9 rounded-md border bg-background px-3 text-sm" value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
+                <option value="">— aucune —</option>
+                {quotes.map((q) => <option key={q._id} value={q._id}>{q.number} du {formatDate(q.issuedAt)}{q.status === 'repondue' ? ' (déjà répondue)' : ''}</option>)}
+              </select>
+            </div>
+          )}
 
           <div className="grid gap-3 rounded-md border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

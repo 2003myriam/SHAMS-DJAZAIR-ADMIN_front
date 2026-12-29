@@ -31,7 +31,7 @@ export function ClientAccount({ companyId, compact = false }) {
     <div className="grid gap-4">
       <div className="invoice-kpis">
         <div className="invoice-kpi"><span>Facturé</span><strong>{formatDA(s.invoiced)} DA</strong><span>factures non annulées</span></div>
-        <div className="invoice-kpi"><span>Encaissé</span><strong>{formatDA(s.paid)} DA</strong><span>&nbsp;</span></div>
+        <div className="invoice-kpi"><span>Encaissé</span><strong>{formatDA(s.paid)} DA</strong><span>{s.chequesPending > 0 ? `dont ${formatDA(s.chequesPending)} DA en chèques pas encore encaissés` : '\u00a0'}</span></div>
         <div className="invoice-kpi"><span>Il nous doit</span><strong>{formatDA(s.owed)} DA</strong><span>{s.owed - s.aging.notDue > 0 ? `dont ${formatDA(s.owed - s.aging.notDue)} DA en retard` : 'aucun retard'}</span></div>
       </div>
       {s.owed > 0 && (

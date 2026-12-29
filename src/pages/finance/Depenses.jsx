@@ -16,6 +16,7 @@ import { useDebounced } from '../demandes/useDebounced'
 import { ACCOUNTS, currentMonth } from './financeLabels'
 import { SelectField, errorMessage, flattenCategories, useCategories } from './common'
 import { CategoriesDialog, ExpenseDialog, NewExpenseDialog } from './ExpenseDialogs'
+import { ExportExcelButton } from './ExportExcel'
 import '../products/Produits.css'
 import '../demandes/Demandes.css'
 import '../factures/Factures.css'
@@ -69,6 +70,7 @@ function Depenses() {
             <p className="produits__subtitle">Payées directement depuis la caisse ou la banque. Une dépense ne se modifie pas : on l'annule et on la saisit à nouveau.</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <ExportExcelButton kind="purchases" />
             {canManage && <Button variant="outline" onClick={() => setDialog({ categories: true })}><Settings2 /> Catégories</Button>}
             {canCreate && <Button onClick={() => setDialog({ create: true })}><Plus /> Nouvelle dépense</Button>}
           </div>

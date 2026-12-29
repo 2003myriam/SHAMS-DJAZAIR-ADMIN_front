@@ -4,10 +4,11 @@
 //  - ServiceCompletionCard (fiche intervention) : service fait SF-AAAA-NNNN, une fois l'intervention commencée.
 // Les deux se téléchargent en PDF pour signature ; la copie signée est ensuite ajoutée (facultatif, mais signalé).
 // Une erreur se corrige en annulant (motif) puis en générant à nouveau.
+import { downloadPdf } from '@/lib/pdfMarks'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { AlertTriangle, Ban, Download, FileCheck2, FileText, Truck, Upload } from 'lucide-react'
+import { AlertTriangle, Ban, Download, FileCheck2, FileText, Plus, Trash2, Truck, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -144,7 +145,7 @@ export function DeliveryNotesCard({ demande, onChanged }) {
                 <td><SignedCopy doc={d} base="delivery-notes" canSign={canCreate} onChanged={changed} /></td>
                 <td>
                   <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="sm" title="Télécharger le PDF à faire signer" onClick={() => downloadFile(`${API}/delivery-notes/${d._id}/pdf`, `${d.number}.pdf`)}><Download /></Button>
+                    <Button variant="ghost" size="sm" title="Télécharger le PDF à faire signer" onClick={() => downloadPdf(`${API}/delivery-notes/${d._id}/pdf`, `${d.number}.pdf`)}><Download /></Button>
                     {canUpdate && d.status === 'emis' && !closed && <Button variant="ghost" size="sm" title="Annuler" onClick={() => setCancelling(d)}><Ban /></Button>}
                   </div>
                 </td>
@@ -184,7 +185,7 @@ function DeliveryForm({ demande, onClose, onDone }) {
       const res = await axios.post(`${API}/demandes/${demande._id}/delivery-notes`, { deliveredOn, deliveryAddress: address.trim(), note: note.trim(), expectedLines: plan.lines.length }, { headers: authHeaders() })
       toast.success(res.data.message)
       const d = res.data.data
-      await downloadFile(`${API}/delivery-notes/${d._id}/pdf`, `${d.number}.pdf`)
+      await downloadPdf(`${API}/delivery-notes/${d._id}/pdf`, `${d.number}.pdf`)
       onDone()
     } catch (error) {
       toast.error(errorMessage(error, 'Impossible de générer le bon de livraison.'))
@@ -262,7 +263,7 @@ export function ServiceCompletionCard({ intervention, onChanged }) {
                 <td><SignedCopy doc={d} base="service-completions" canSign={info.canSign} onChanged={changed} /></td>
                 <td>
                   <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="sm" title="Télécharger le PDF à faire signer" onClick={() => downloadFile(`${API}/service-completions/${d._id}/pdf`, `${d.number}.pdf`)}><Download /></Button>
+                    <Button variant="ghost" size="sm" title="Télécharger le PDF à faire signer" onClick={() => downloadPdf(`${API}/service-completions/${d._id}/pdf`, `${d.number}.pdf`)}><Download /></Button>
                     {info.canCancel && d.status === 'emis' && <Button variant="ghost" size="sm" title="Annuler" onClick={() => setCancelling(d)}><Ban /></Button>}
                   </div>
                 </td>
@@ -272,8 +273,8 @@ export function ServiceCompletionCard({ intervention, onChanged }) {
         </table>
       )}
       <Dialog open={generating} onOpenChange={setGenerating}>
-        <DialogContent className="sm:max-w-xl">
-          {generating && <ServiceForm intervention={intervention} suggested={info.suggestedWorkDone} onClose={() => setGenerating(false)} onDone={() => { setGenerating(false); changed() }} />}
+        <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto">
+          {generating && <ServiceForm intervention={intervention} suggested={info.suggestedWorkDone} suggestedLines={info.suggestedLines} onClose={() => setGenerating(false)} onDone={() => { setGenerating(false); changed() }} />}
         </DialogContent>
       </Dialog>
       <CancelDialog open={!!cancelling} onOpenChange={(o) => !o && setCancelling(null)}
@@ -283,17 +284,45 @@ export function ServiceCompletionCard({ intervention, onChanged }) {
   )
 }
 
-function ServiceForm({ intervention, suggested, onClose, onDone }) {
-  const [workDone, setWorkDone] = useState(suggested || '')
+// n° de série : plusieurs par ligne (un par unité), séparés par une virgule, un point-virgule ou un retour à la ligne
+const splitSerials = (v) => v.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)
+const blankLine = () => ({ designation: '', reference: '', serials: '', quantity: '1', observation: '', demandeLineId: null })
+const parseQty = (v) => {
+  const n = Number(String(v).replace(',', '.'))
+  return String(v).trim() === '' || !Number.isFinite(n) || n <= 0 ? null : n
+}
+// avertissement (n'empêche pas l'émission) : nombre de n° de série différent de la quantité
+const serialWarning = (l) => {
+  const n = splitSerials(l.serials).length, q = parseQty(l.quantity)
+  if (!n || q == null || !Number.isInteger(q) || n === q) return ''
+  return `${n} n° de série pour ${q} unité${q > 1 ? 's' : ''}`
+}
+
+function ServiceForm({ intervention, suggested, suggestedLines, onClose, onDone }) {
+  const [lines, setLines] = useState(() => (suggestedLines || []).map((l) => ({
+    ...l, serials: '', quantity: l.quantity == null ? '' : String(l.quantity).replace('.', ','),
+  })))
+  const [workDone, setWorkDone] = useState('')
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
+  const set = (k, field, value) => setLines((ls) => ls.map((l, i) => (i === k ? { ...l, [field]: value } : l)))
+  const missing = lines.some((l) => !l.designation.trim())
+  const badQty = lines.some((l) => String(l.quantity).trim() !== '' && parseQty(l.quantity) == null)
+  const empty = lines.length === 0 && workDone.trim().length < 3
   const submit = async () => {
     setSending(true)
     try {
-      const res = await axios.post(`${API}/interventions/${intervention._id}/service-completions`, { workDone: workDone.trim(), note: note.trim() }, { headers: authHeaders() })
+      const body = {
+        workDone: workDone.trim(), note: note.trim(),
+        lines: lines.map((l) => ({
+          designation: l.designation.trim(), reference: l.reference.trim(), serials: splitSerials(l.serials),
+          quantity: parseQty(l.quantity), unit: l.unit || 'U', observation: l.observation.trim(), demandeLineId: l.demandeLineId || null,
+        })),
+      }
+      const res = await axios.post(`${API}/interventions/${intervention._id}/service-completions`, body, { headers: authHeaders() })
       toast.success(res.data.message)
       const d = res.data.data
-      await downloadFile(`${API}/service-completions/${d._id}/pdf`, `${d.number}.pdf`)
+      await downloadPdf(`${API}/service-completions/${d._id}/pdf`, `${d.number}.pdf`)
       onDone()
     } catch (error) {
       toast.error(errorMessage(error, 'Impossible de générer le service fait.'))
@@ -305,15 +334,52 @@ function ServiceForm({ intervention, suggested, onClose, onDone }) {
     <>
       <DialogHeader>
         <DialogTitle>Service fait — {intervention.number}</DialogTitle>
-        <DialogDescription>Le PDF reprend la prestation, le lieu, les dates et les intervenants ; il se télécharge pour être signé par le client.</DialogDescription>
+        <DialogDescription>
+          Le PDF reprend la prestation, le lieu, les dates et les intervenants, puis le tableau ci-dessous ; il se télécharge pour être signé par le client.
+          {suggestedLines?.length ? ' Les lignes viennent des articles de la demande : complétez-les, retirez celles qui ne sont pas faites.' : ''}
+        </DialogDescription>
       </DialogHeader>
       <div className="grid gap-3">
-        <Field id="sf-work" label="Travaux réalisés (imprimés)"><Textarea id="sf-work" rows={5} maxLength={3000} value={workDone} onChange={(e) => setWorkDone(e.target.value)} /></Field>
-        <Field id="sf-note" label="Remarque (facultatif, imprimée)"><Textarea id="sf-note" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        <div className="overflow-x-auto">
+          <table className="demande-lines">
+            <thead>
+              <tr><th className="w-8">N°</th><th>Désignation (tâche faite ou article installé)</th><th className="w-56">Référence / N° de série</th><th className="w-20">Qté</th><th>Observation</th><th className="w-8" /></tr>
+            </thead>
+            <tbody>
+              {lines.map((l, k) => (
+                <tr key={k} className="align-top">
+                  <td className="pt-3 text-center">{k + 1}</td>
+                  <td><Textarea rows={2} maxLength={300} aria-label={`Désignation ligne ${k + 1}`} value={l.designation} onChange={(e) => set(k, 'designation', e.target.value)} /></td>
+                  <td>
+                    <div className="grid gap-1">
+                      <Input maxLength={100} placeholder="Référence" aria-label={`Référence ligne ${k + 1}`} value={l.reference} onChange={(e) => set(k, 'reference', e.target.value)} />
+                      <Input placeholder="N° de série (séparés par ,)" aria-label={`N° de série ligne ${k + 1}`} value={l.serials} onChange={(e) => set(k, 'serials', e.target.value)} />
+                      {serialWarning(l) && <span className="flex items-center gap-1 text-xs text-amber-700"><AlertTriangle className="size-3" /> {serialWarning(l)}</span>}
+                    </div>
+                  </td>
+                  <td><Input inputMode="decimal" placeholder="-" aria-label={`Quantité ligne ${k + 1}`} value={l.quantity} onChange={(e) => set(k, 'quantity', e.target.value)} /></td>
+                  <td><Textarea rows={2} maxLength={500} aria-label={`Observation ligne ${k + 1}`} value={l.observation} onChange={(e) => set(k, 'observation', e.target.value)} /></td>
+                  <td className="pt-2"><Button variant="ghost" size="sm" title="Retirer la ligne" onClick={() => setLines((ls) => ls.filter((_, i) => i !== k))}><Trash2 /></Button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div><Button variant="outline" size="sm" onClick={() => setLines((ls) => [...ls, blankLine()])}><Plus /> Ajouter une ligne</Button></div>
+        <Field id="sf-work" label="Travaux réalisés (paragraphe facultatif, imprimé au-dessus du tableau)">
+          <Textarea id="sf-work" rows={3} maxLength={3000} value={workDone} onChange={(e) => setWorkDone(e.target.value)} />
+        </Field>
+        {suggested && !workDone && (
+          <div><Button variant="link" size="sm" className="h-auto p-0" onClick={() => setWorkDone(suggested)}>Reprendre le résumé du rapport de l'intervention</Button></div>
+        )}
+        <Field id="sf-note" label="Remarque (facultatif, imprimée sous le tableau)"><Textarea id="sf-note" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        {missing && <p className="text-sm text-destructive">Indiquez la désignation de chaque ligne.</p>}
+        {badQty && <p className="text-sm text-destructive">Quantité invalide sur une ligne (laissez vide pour une tâche).</p>}
+        {empty && <p className="text-sm text-muted-foreground">Ajoutez au moins une ligne, ou décrivez les travaux réalisés.</p>}
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>Fermer</Button>
-        <Button onClick={submit} disabled={sending || workDone.trim().length < 3}><FileText /> {sending ? 'Génération...' : 'Générer et télécharger'}</Button>
+        <Button onClick={submit} disabled={sending || missing || badQty || empty}><FileText /> {sending ? 'Génération...' : 'Générer et télécharger'}</Button>
       </DialogFooter>
     </>
   )

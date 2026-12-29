@@ -18,11 +18,13 @@ export const ROUTE_PERMISSIONS = [
   ['/calcul-import/nouveau', ['importCosts', 'create']],
   [/^\/calcul-import(\/.*)?$/, ['importCosts', 'read']],
   ['/bons-achat', ['purchaseOrders', 'read']],
+  ['/demandes-devis-fournisseurs', ['purchaseOrders', 'read']],
   ['/employes/ajouter', ['employees', 'create']],
   [/^\/employes\/[^/]+\/modifier$/, ['employees', 'update']],
   ['/employes', ['employees', 'read']],
   ['/parametres/societe', ['settings', 'read']],
   ['/parametres/jours-feries', ['settings', 'read']],
+  ['/rh', ['hr', 'read']],
 ]
 
 export const routePermission = (pathname) => {

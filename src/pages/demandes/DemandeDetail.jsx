@@ -30,6 +30,7 @@ import { DeliveryNotesCard } from './components/Fulfillment'
 import { InvoicesCard } from './components/InvoicesCard'
 import { PURCHASE_STAGES, PurchasesCard, SupplierOffersCard } from './components/SupplierOffers'
 import { InvoiceDialog } from '../factures/InvoiceDialog'
+import { QuoteRequestsCard } from '../achats/QuoteRequests'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import './Demandes.css'
@@ -289,6 +290,7 @@ function DemandeDetail() {
             {/* chiffrage et proformas : rôles qui modifient les demandes (les ingénieurs ne voient aucun montant) */}
             {(canUpdate || canReadInvoices) && !editing && (
               <>
+                {canUpdate && <QuoteRequestsCard demande={demande} />}
                 {canUpdate && <SupplierOffersCard demande={demande} onChanged={reload} />}
                 {canUpdate && <PricingCard key={demande.updatedAt} demande={demande} onSaved={load} />}
                 {canUpdate && PURCHASE_STAGES.includes(demande.stage) && <PurchasesCard demande={demande} />}

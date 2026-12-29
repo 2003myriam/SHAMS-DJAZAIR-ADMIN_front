@@ -14,6 +14,7 @@ export const OUT_METHODS = {
 export const JOURNAL_SOURCES = {
   ouverture: "Solde d'ouverture",
   encaissement: 'Encaissement client',
+  cheque_rejete: 'Chèque client rejeté (impayé)',
   depense: 'Dépense',
   paiement_fournisseur: 'Paiement fournisseur',
   virement: 'Virement interne',
