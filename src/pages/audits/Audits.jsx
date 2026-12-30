@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { AlertTriangle, CalendarDays, ChevronRight, ClipboardCheck, MapPin, SearchIcon, UserRound, X } from 'lucide-react'
+import { AlertTriangle, CalendarDays, ChevronRight, ClipboardCheck, MapPin, SearchIcon, X } from 'lucide-react'
 import Pagination from '@mui/material/Pagination'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -10,6 +10,7 @@ import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import {
     AUDIT_STATUS,
+    auditStatusLabel,
     AUDIT_TYPES,
     AUDIT_URGENCY,
     auditTypeLabel,
@@ -206,7 +207,6 @@ function Audits() {
                         <div className="audit-row audit-row--header" aria-hidden="true">
                             <span>Entreprise</span>
                             <span>Type d'audit</span>
-                            <span>Assigné à</span>
                             <span>Wilaya</span>
                             <span>Reçue</span>
                             <span>Statut</span>
@@ -216,11 +216,6 @@ function Audits() {
                         {audits.map((audit) => {
                             const types = audit.auditTypes || []
                             const isUrgent = audit.urgency === 'urgente' || audit.urgency === 'critique'
-                            // personne en charge (objet grâce au populate du backend)
-                            const assignee = typeof audit.assignedTo === 'object' ? audit.assignedTo : null
-                            const assigneeName = assignee
-                                ? `${assignee.firstName || ''} ${assignee.lastName || ''}`.trim() || assignee.email
-                                : null
                             const initials = (audit.companyName || '?')
                                 .split(/\s+/)
                                 .slice(0, 2)
@@ -273,23 +268,6 @@ function Audits() {
                                         )}
                                     </div>
 
-                                    {/* Assigné à */}
-                                    <span className={`audit-row__assignee ${assigneeName ? '' : 'audit-row__assignee--none'}`}>
-                                        {assigneeName ? (
-                                            <>
-                                                <span className="audit-row__assignee-avatar">
-                                                    {`${assignee.firstName?.[0] || ''}${assignee.lastName?.[0] || ''}`.toUpperCase() || '?'}
-                                                </span>
-                                                <span className="truncate">{assigneeName}</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <UserRound className="audit-row__cell-icon audit-row__cell-icon--always" />
-                                                Non assigné
-                                            </>
-                                        )}
-                                    </span>
-
                                     {/* Wilaya */}
                                     <span className="audit-row__cell audit-row__cell--place">
                                         <MapPin className="audit-row__cell-icon" />
@@ -305,7 +283,7 @@ function Audits() {
                                     {/* Statut */}
                                     <span className="audit-state">
                                         <span className={`audit-status__dot audit-status--${audit.status}`} />
-                                        {AUDIT_STATUS[audit.status] || audit.status}
+                                        {auditStatusLabel(audit.status)}
                                     </span>
 
                                     <ChevronRight className="audit-row__chevron" />

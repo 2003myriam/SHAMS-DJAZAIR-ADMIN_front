@@ -216,7 +216,8 @@ export function ImportCatalogueDialog({ open, onOpenChange, onImported }) {
               </Select>
               <small>
                 Utilisée pour les produits dont la catégorie n'est pas indiquée dans le fichier.
-                Si une ligne a sa propre catégorie, c'est celle du fichier qui est gardée.
+                Si le fichier indique seulement la catégorie parente, c'est la sous-catégorie choisie ici
+                qui est utilisée. Sinon, la catégorie du fichier est gardée.
               </small>
             </div>
 

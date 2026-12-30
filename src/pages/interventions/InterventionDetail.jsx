@@ -1,5 +1,5 @@
 // Détail d'une intervention : client, catégorie, créneau, ingénieurs, lieu, contexte, rapport et historique.
-// Boutons de suivi (démarrer, accomplie + rapport, reporter, annuler) : components/InterventionActions.jsx.
+// Boutons de suivi (démarrer, accomplie, clôturer avec le rapport, reporter, annuler) : components/InterventionActions.jsx.
 // Bloc Gestion (commercial / admin : reprogrammer, relancer, valider une urgence, rapport envoyé) : components/OfficeActions.jsx.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -101,6 +101,9 @@ function InterventionDetail() {
         {i.status === 'a_reprogrammer' && (
           <p className="intervention-notice mb-6">Cette intervention doit être reprogrammée sur un autre créneau.</p>
         )}
+        {i.status === 'accomplie' && (
+          <p className="intervention-notice mb-6">Travail terminé : il reste le rapport technique à joindre pour clôturer l'intervention.</p>
+        )}
         {i.status === 'annulee' && (
           <p className="intervention-notice mb-6">
             Annulée — {i.cancelReason === 'autre' ? i.cancelDetail : REASONS[i.cancelReason] || 'motif non précisé'}
@@ -135,6 +138,12 @@ function InterventionDetail() {
                     <span>Demande <Link className="font-medium hover:underline" to={`/demandes/${i.demandeId._id}`}>{i.demandeId.number}</Link></span>
                   </div>
                 )}
+                {i.auditRequestId && (
+                  <div className="intervention-info__row">
+                    <FileText />
+                    <span>Demande d'audit <Link className="font-medium hover:underline" to={`/audits/${i.auditRequestId._id}`}>{i.auditRequestId.companyName}</Link></span>
+                  </div>
+                )}
               </div>
               <div className="border-t pt-3">
                 <p className="intervention-context">{i.context}</p>
@@ -145,7 +154,7 @@ function InterventionDetail() {
             <ServiceCompletionCard intervention={i} onChanged={() => setVersion((v) => v + 1)} />
             <BillingCard intervention={i} onChanged={() => setVersion((v) => v + 1)} />
 
-            {i.status === 'accomplie' && (
+            {i.status === 'cloturee' && (
               <section className="demande-card">
                 <h2 className="demande-card__title">Rapport technique</h2>
                 {i.report?.summary && <p className="intervention-context">{i.report.summary}</p>}

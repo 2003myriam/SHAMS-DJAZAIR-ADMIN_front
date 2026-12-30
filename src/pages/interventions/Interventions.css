@@ -97,6 +97,9 @@
 .intervention-status--accomplie {
   @apply border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200;
 }
+.intervention-status--cloturee {
+  @apply border-teal-700 bg-teal-700 text-white dark:border-teal-800 dark:bg-teal-800;
+}
 .intervention-status--annulee {
   @apply bg-muted text-muted-foreground;
 }

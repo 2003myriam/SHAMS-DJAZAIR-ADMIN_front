@@ -31,6 +31,8 @@ export const MENU_ITEMS2 = [
   // VENTES
   // pipeline = suivi commercial : réservé à ceux qui font avancer les demandes (pas les ingénieurs)
   {key: 'Pipeline', label: 'Pipeline des demandes',parent: 'Orders',path: '/demandes', permission: ['devis', 'update'],},
+  // demandes de devis envoyées depuis le formulaire du site (à ne pas confondre avec celles envoyées aux fournisseurs, dans Achats)
+  {key: 'quote', label: 'Demandes de devis du site',parent: 'Orders',path: '/devis', permission: ['devis', 'read'],},
   {key: 'audit', label: "Demandes d'audit",parent: 'Orders',path: '/audits', permission: ['audits', 'read'],},
   {key: 'Orders', label: 'Commandes du site',parent: 'Orders',path: '/commande', permission: ['orders', 'read'],},
   // page ouverte par les boutons « Ajouter une demande » : pas dans le menu, seulement dans Ctrl+K

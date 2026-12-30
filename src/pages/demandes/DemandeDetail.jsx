@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { ArrowLeft, ArrowRightLeft, Building2, Check, Mail, Pencil, Phone, Trash2, Wrench } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, Building2, Check, Mail, Pencil, Phone, ShoppingCart, Trash2, Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -17,8 +17,9 @@ import {
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { usePermission } from '@/hooks/usePermission'
-import { API, authHeaders, CHANNELS, LOST_REASONS, productsPayload, STAGES, STAGE_LABELS, clientName, companyName, formatDate, timeAgo } from './pipeline'
-import { StageBadge, StaleDot } from './components/StageBadge'
+import { useAuthStore } from '@/stores/auth-store'
+import { API, authHeaders, canAssignDemandes, CHANNELS, LOST_REASONS, productsPayload, STAGES, STAGE_LABELS, clientName, companyName, formatDate, timeAgo } from './pipeline'
+import { OriginBadge, StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import { ProductsEditor } from './components/ProductsEditor'
 import { LinkClientCard } from './components/LinkClientCard'
@@ -31,6 +32,7 @@ import { InvoicesCard } from './components/InvoicesCard'
 import { PURCHASE_STAGES, PurchasesCard, SupplierOffersCard } from './components/SupplierOffers'
 import { InvoiceDialog } from '../factures/InvoiceDialog'
 import { QuoteRequestsCard } from '../achats/QuoteRequests'
+import { OrderStatusBadge, PaymentStatusBadge } from '../commande/components/StatusBadge'
 import '../products/Produits.css'
 import '../clients/Clients.css'
 import './Demandes.css'
@@ -47,6 +49,8 @@ function DemandeDetail() {
   const navigate = useNavigate()
   const canUpdate = usePermission('devis', 'update')
   const canDelete = usePermission('devis', 'delete')
+  // choisir le responsable : admin et responsable commercial seulement
+  const canAssign = canAssignDemandes(useAuthStore((s) => s.auth.user?.role))
   const canPlanIntervention = usePermission('interventions', 'create')
   const canReadInvoices = usePermission('invoices', 'read')
   const [invoices, setInvoices] = useState([])
@@ -171,6 +175,7 @@ function DemandeDetail() {
           <div>
             <h1 className="produits__title flex flex-wrap items-center gap-3">
               {demande.number}
+              <OriginBadge origin={demande.origin} />
               <StageBadge stage={demande.stage} />
               <StaleDot demande={demande} withLabel />
             </h1>
@@ -323,6 +328,32 @@ function DemandeDetail() {
 
           {/* ===== Colonne latérale ===== */}
           <aside className="demande-detail__side">
+            {/* carte « Commande » : la commande du site liée (ses statuts suivent l'étape du pipeline) */}
+            {demande.orderId?._id && (
+              <section className="demande-card">
+                <h2 className="demande-card__title">Commande du site</h2>
+                <div className="grid gap-2 text-sm">
+                  <Link
+                    className="demande-contact font-medium hover:underline"
+                    to={`/commande?${new URLSearchParams({ id: demande.orderId._id, search: String(demande.orderId.orderNumber ?? '') })}`}
+                  >
+                    <ShoppingCart />Commande n°{demande.orderId.orderNumber}
+                  </Link>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Statut</span>
+                    <OrderStatusBadge status={demande.orderId.status} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Paiement</span>
+                    <PaymentStatusBadge status={demande.orderId.paymentStatus} />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Mise à jour automatique quand l'étape change. Le client voit ces statuts dans « Mes commandes ».
+                  </p>
+                </div>
+              </section>
+            )}
+
             {client ? (
             <section className="demande-card">
               <h2 className="demande-card__title">Client</h2>
@@ -388,7 +419,7 @@ function DemandeDetail() {
                 <div className="grid gap-1.5">
                   <div className="flex items-center justify-between">
                     <Label>Responsable</Label>
-                    {canUpdate && !demande.assignedTo && (
+                    {canAssign && !demande.assignedTo && (
                       <Button variant="ghost" size="sm" onClick={() => save({ assignedTo: 'me' }, 'La demande est dans vos demandes')}>
                         Je m'en occupe
                       </Button>
@@ -396,7 +427,7 @@ function DemandeDetail() {
                   </div>
                   <Select
                     value={demande.assignedTo?._id || NOBODY}
-                    disabled={!canUpdate}
+                    disabled={!canUpdate || !canAssign}
                     onValueChange={(v) => save({ assignedTo: v === NOBODY ? null : v }, 'Responsable modifié')}
                   >
                     <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>

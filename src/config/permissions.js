@@ -27,6 +27,7 @@ const permissions = {
     missionExpenses: ["read", "create", "update", "delete"],
     profit: ['read', 'update'],
     hr: ["read", "create", "update", "delete"],
+    notifications: ["read", "update", "delete"],
   },
 
   sales_manager: {
@@ -56,6 +57,7 @@ const permissions = {
     missionExpenses: ["read"],
     profit: [],
     hr: [],
+    notifications: ["read", "update", "delete"],
   },
 
   sales: {
@@ -85,6 +87,7 @@ const permissions = {
     missionExpenses: ["read"],
     profit: [],
     hr: [],
+    notifications: ["read", "update"],
   },
 
   engineer: {
@@ -112,6 +115,7 @@ const permissions = {
     missionExpenses: ["read", "create"],
     profit: [],
     hr: [],
+    notifications: ["read", "update"],
   },
 
   comptable: {
@@ -139,6 +143,7 @@ const permissions = {
     missionExpenses: ["read"],
     profit: ['read', 'update'],
     hr: [],
+    notifications: ["read", "update"],
   },
 
   // RH (29/12) : dossiers, fiches de paie, arrêts maladie, demandes ; l'espace personnel est ouvert à tous
@@ -167,6 +172,7 @@ const permissions = {
     missionExpenses: [],
     profit: [],
     hr: ["read", "create", "update"],
+    notifications: ["read", "update"],
   },
   customer: {
     products: [],
@@ -193,6 +199,7 @@ const permissions = {
     missionExpenses: [],
     profit: [],
     hr: [],
+    notifications: [],
   },
 };
 

@@ -1,6 +1,6 @@
 // Toutes les routes de l'application (react-router-dom).
 // Pour ajouter une page : créer le composant dans src/pages puis ajouter une <Route> ici.
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
 import { Toaster } from './components/ui/sonner'
 // Context des notifications (Socket.IO)
 import { NotificationsProvider } from '@/context/NotificationsContext'
@@ -13,6 +13,7 @@ import { SignIn } from '@/pages/sign-in/SignIn'
 import { ChangePassword } from '@/pages/change-password/ChangePassword'
 import { Produits } from '@/pages/products/Produits'
 import Marque from './pages/marques/Marque'
+import Devis from './pages/devis/Devis'
 import Audits from './pages/audits/Audits'
 import AuditDetailPage from './pages/audits/AuditDetailPage'
 import Commande from './pages/commande/Commande'
@@ -51,7 +52,6 @@ import { CalculImportEditor, CalculImportList } from './pages/finance/CalculImpo
 import PurchaseOrdersPage from './pages/achats/PurchaseOrders'
 import QuoteRequestsPage from './pages/achats/QuoteRequests'
 
-// /devis?search=email -> /demandes?search=email (anciens liens, favoris)
 // Clients et prospects : une page, deux onglets (?onglet=prospects)
 function ClientsProspects() {
   const [params, setParams] = useSearchParams()
@@ -64,11 +64,6 @@ function ClientsProspects() {
   )
   const tabs = <div className='mb-4 flex border-b'>{tab('client', 'Clients')}{tab('prospect', 'Prospects')}</div>
   return <ClientsCommerciaux key={status} status={status} tabs={tabs} />
-}
-
-function RedirectToPipeline() {
-  const search = new URLSearchParams(useLocation().search).get('search')
-  return <Navigate to={search ? `/demandes?search=${encodeURIComponent(search)}` : '/demandes'} replace />
 }
 
 export default function App() {
@@ -87,8 +82,8 @@ export default function App() {
             <Route path='/' element={<Dashboard />} />
             <Route path='/produits' element={<Produits />} />
             <Route path='/marques' element={<Marque />} />
-            {/* ancienne page "Demande de devis" : remplacée par le pipeline (on garde la recherche éventuelle) */}
-            <Route path='/devis' element={<RedirectToPipeline />} />
+            {/* demandes de devis envoyées depuis le site */}
+            <Route path='/devis' element={<Devis />} />
             <Route path='/audits' element={<Audits />} />
             <Route path='/audits/:id' element={<AuditDetailPage />} />
             <Route path='/commande' element={<Commande />} />

@@ -24,7 +24,7 @@ const OFFICE = ['admin', 'sales_manager', 'sales']
 const sectionsFor = (role) => {
   const admin = role === 'admin'
   if (!OFFICE.includes(role)) {
-    return [{ key: 'late', view: 'report_late', mine: true, title: 'Mes rapports attendus', hint: "La fin prévue est passée : ouvrez l'intervention pour la marquer accomplie avec le rapport, ou la reporter." }]
+    return [{ key: 'late', view: 'report_late', mine: true, title: 'Mes rapports attendus', hint: "La fin prévue est passée : ouvrez l'intervention pour la marquer accomplie, puis la clôturer avec le rapport." }]
   }
   return [
     { key: 'pending', view: 'pending_validation', title: admin ? 'Urgences à valider' : "Urgences en attente de l'admin", hint: admin ? "Ouvrez l'intervention pour valider ou refuser." : "L'admin décide si elles passent avant les interventions déjà prévues." },

@@ -6,6 +6,15 @@ export function StageBadge({ stage }) {
   return <Badge className={`demande-stage demande-stage--${stage}`}>{STAGE_LABELS[stage] || stage}</Badge>
 }
 
+// label de l'origine : demande de devis ou commande reçue depuis le site
+// (rien pour une demande saisie avec « Nouvelle demande »)
+const ORIGIN_LABELS = { devis: 'Devis', commande: 'Commande' }
+
+export function OriginBadge({ origin }) {
+  if (!ORIGIN_LABELS[origin]) return null
+  return <Badge className={`demande-origin demande-origin--${origin}`}>{ORIGIN_LABELS[origin]}</Badge>
+}
+
 // pastille grise, pas d'alerte : la demande n'a pas bougé depuis 7 jours
 export function StaleDot({ demande, withLabel = false }) {
   if (!isStale(demande)) return null

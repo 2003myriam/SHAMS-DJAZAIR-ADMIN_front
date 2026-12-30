@@ -20,10 +20,10 @@ import { usePermission } from '@/hooks/usePermission'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   API, authHeaders, CLOSED_STAGES, LOST_REASONS, PHASES, STAGES, STAGE_LABELS,
-  clientName, companyName, formatDate, isDueToday, timeAgo,
+  canAssignDemandes, clientName, companyName, formatDate, isDueToday, timeAgo,
 } from './pipeline'
 import { useDebounced } from './useDebounced'
-import { LateBadge, StageBadge, StaleDot } from './components/StageBadge'
+import { LateBadge, OriginBadge, StageBadge, StaleDot } from './components/StageBadge'
 import { ChangeStageDialog } from './components/ChangeStageDialog'
 import '../products/Produits.css'
 import '@/styles/list-page.css'
@@ -41,6 +41,8 @@ function Demandes() {
   const canUpdate = usePermission('devis', 'update')
   const role = useAuthStore((s) => s.auth.user?.role)
   const canSeeTeam = TEAM_VIEW_ROLES.includes(role)
+  // « Je m'en occupe » / attribuer : admin et responsable commercial seulement
+  const canAssign = canAssignDemandes(role)
 
   // ==========================================
   // Affichage : colonnes / liste / archives, mes demandes / équipe, recherche
@@ -201,7 +203,7 @@ function Demandes() {
           <div>
             <h1 className="produits__title">Pipeline des demandes</h1>
             <p className="produits__subtitle">
-              {scope === 'me' ? 'Vos demandes en cours.' : "Les demandes en cours de toute l'équipe."}
+              {scope === 'me' ? 'Vos demandes en cours' : "Les demandes de l'équipe"} : devis et commandes du site, et demandes saisies par l'équipe.
             </p>
           </div>
           {canCreate && (
@@ -271,8 +273,8 @@ function Demandes() {
           </section>
         )}
 
-        {/* Demandes du site à prendre en charge : discret, seulement s'il y en a */}
-        {view !== 'archives' && inbox.length > 0 && (
+        {/* Demandes du site à prendre en charge (admin / responsable commercial) : discret, seulement s'il y en a */}
+        {canAssign && view !== 'archives' && inbox.length > 0 && (
           <section className="pipeline-today">
             <h2 className="pipeline-today__title">
               <Globe />
@@ -283,7 +285,7 @@ function Demandes() {
                 <li key={d._id} className="pipeline-inbox__row">
                   <Link to={`/demandes/${d._id}`} className="pipeline-today__item">
                     <span className="pipeline-today__action">
-                      {clientName(d)}
+                      {clientName(d)} <OriginBadge origin={d.origin} />
                       {companyName(d) && <span className="font-normal text-muted-foreground"> — {companyName(d)}</span>}
                     </span>
                     <span className="pipeline-today__meta">
@@ -291,7 +293,7 @@ function Demandes() {
                       {!d.clientId && ' · client à rattacher'}
                     </span>
                   </Link>
-                  {canUpdate && (
+                  {canAssign && (
                     <Button variant="outline" size="sm" onClick={() => takeCharge(d)}>
                       Je m'en occupe
                     </Button>
@@ -363,7 +365,9 @@ function Demandes() {
                   )}
                   {listRows.map((d) => (
                     <TableRow key={d._id} className="cursor-pointer" onClick={() => navigate(`/demandes/${d._id}`)}>
-                      <TableCell className="font-medium">{d.number}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className="inline-flex items-center gap-2">{d.number}<OriginBadge origin={d.origin} /></span>
+                      </TableCell>
                       <TableCell>
                         <div className="font-medium">{clientName(d)}</div>
                         <div className="text-xs text-muted-foreground">{companyName(d)}</div>
@@ -418,7 +422,9 @@ function Demandes() {
                   )}
                   {archives.map((d) => (
                     <TableRow key={d._id} className="cursor-pointer" onClick={() => navigate(`/demandes/${d._id}`)}>
-                      <TableCell className="font-medium">{d.number}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className="inline-flex items-center gap-2">{d.number}<OriginBadge origin={d.origin} /></span>
+                      </TableCell>
                       <TableCell>
                         <div className="font-medium">{clientName(d)}</div>
                         <div className="text-xs text-muted-foreground">{companyName(d)}</div>
@@ -512,6 +518,7 @@ function BoardColumn({ phase, demandes, showOwner, canUpdate, onOpen, onMove, on
           >
             <div className="pipeline-card__top">
               <span className="pipeline-card__number">{d.number}</span>
+              <OriginBadge origin={d.origin} />
               <StaleDot demande={d} /><LateBadge demande={d} />
               {canUpdate && (
                 <button

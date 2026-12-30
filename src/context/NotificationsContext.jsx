@@ -30,11 +30,13 @@ export function NotificationsProvider({ children }) {
         // il signifie juste « je suis connecté ». Il ne transporte aucune donnée
         socket.on('connect', () => {
             console.log('Connecté à Socket.IO :', socket.id)
+            // après une coupure, on récupère les notifications manquées
+            refreshUnread()
         })
 
         // On écoute l'événement envoyé par le serveur
         socket.on('notification', (data) => {
-            toast.success(data.message, {
+            toast.info(data.message, {
                 // ne disparaît pas toute seule
                 closeButton: true,   // bouton pour la fermer   
                 duration: 8000, //disparaît après 8 secondes

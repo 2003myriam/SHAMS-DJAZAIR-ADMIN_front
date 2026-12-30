@@ -27,6 +27,11 @@ export const PHASES = [
   { key: 'commande', label: 'Commande & paiement', stages: ['bon_commande', 'attente_paiement', 'paiement_partiel', 'paiement_recu'] },
 ]
 
+// Attribuer une demande à un autre membre : seulement l'admin et le responsable commercial
+// (le backend refuse aussi). Un commercial peut seulement cliquer sur « Je m'en occupe ».
+export const ASSIGNER_ROLES = ['admin', 'sales_manager']
+export const canAssignDemandes = (role) => ASSIGNER_ROLES.includes(role)
+
 // Canal par lequel la demande est arrivée
 export const CHANNELS = {
   telephone: 'Téléphone',
