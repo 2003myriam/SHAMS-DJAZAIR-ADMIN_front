@@ -1,10 +1,10 @@
 // Boutons de suivi sur la fiche d'une intervention (ingénieur affecté, admin ; annulation aussi pour le créateur) :
-// Démarrer · Accomplie (résumé + rapport) · Reporter (nouveau créneau + motif) · Annuler (motif).
+// Démarrer · Accomplie · Clôturer (résumé + rapport obligatoire) · Reporter (nouveau créneau + motif) · Annuler (motif).
 // Le serveur dit quels boutons afficher (actions) : l'écran ne refait pas le calcul des droits.
 import { useState } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { CalendarClock, CheckCircle2, Play, Upload, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, FileCheck, Play, Upload, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -166,8 +166,8 @@ function CancelDialog({ intervention, open, onOpenChange, onDone }) {
   )
 }
 
-// ---------- Accomplie (résumé + rapport technique) ----------
-function CompleteDialog({ intervention, open, onOpenChange, onDone }) {
+// ---------- Clôturer (résumé + rapport technique) ----------
+function CloseDialog({ intervention, open, onOpenChange, onDone }) {
   const [summary, setSummary] = useState('')
   const [files, setFiles] = useState([])
   const [error, setError] = useState('')
@@ -194,8 +194,8 @@ function CompleteDialog({ intervention, open, onOpenChange, onDone }) {
       const data = new FormData()
       data.append('summary', summary)
       files.forEach((f) => data.append('files', f))
-      await axios.post(`${API}/interventions/${intervention._id}/complete`, data, { headers: authHeaders() })
-      toast.success(`${intervention.number} accomplie : le rapport est transmis à l'admin`)
+      await axios.post(`${API}/interventions/${intervention._id}/close`, data, { headers: authHeaders() })
+      toast.success(`${intervention.number} clôturée : le rapport est transmis à l'admin`)
       close()
       onDone()
     } catch (err) {
@@ -209,8 +209,8 @@ function CompleteDialog({ intervention, open, onOpenChange, onDone }) {
     <Dialog open={open} onOpenChange={(o) => { if (!o) close() }}>
       <DialogContent className="intervention-dialog">
         <DialogHeader>
-          <DialogTitle>Marquer {intervention.number} comme accomplie</DialogTitle>
-          <DialogDescription>Joignez le rapport technique : l'admin le reçoit pour l'envoyer au client.</DialogDescription>
+          <DialogTitle>Clôturer {intervention.number}</DialogTitle>
+          <DialogDescription>Le rapport technique est obligatoire pour clôturer : l'admin le reçoit pour l'envoyer au client.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
           <div className="produit-sheet__field">
@@ -246,7 +246,7 @@ function CompleteDialog({ intervention, open, onOpenChange, onDone }) {
         <DialogFooter>
           <Button variant="outline" onClick={close}>Retour</Button>
           <Button onClick={submit} disabled={!summary.trim() || files.length === 0 || saving}>
-            {saving ? 'Envoi...' : 'Accomplie'}
+            {saving ? 'Envoi...' : 'Clôturer'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -256,13 +256,14 @@ function CompleteDialog({ intervention, open, onOpenChange, onDone }) {
 
 // ---------- barre d'actions ----------
 export function InterventionActions({ intervention, actions, onDone }) {
-  const [dialog, setDialog] = useState(null) // 'postpone' | 'cancel' | 'complete' | null
+  const [dialog, setDialog] = useState(null) // 'postpone' | 'cancel' | 'close' | null
   const [starting, setStarting] = useState(false)
+  const [completing, setCompleting] = useState(false)
   if (!actions) return null
-  const any = actions.start || actions.complete || actions.postpone || actions.cancel
+  const any = actions.start || actions.complete || actions.close || actions.postpone || actions.cancel
   if (!any && !actions.availableFrom) return null
   // l'admin a aussi ces boutons ; le bloc Gestion affiche déjà le retard pour lui
-  const showLate = actions.reportLate && actions.complete && !actions.isOffice
+  const showLate = actions.reportLate && (actions.complete || actions.close) && !actions.isOffice
 
   const start = async () => {
     setStarting(true)
@@ -277,6 +278,19 @@ export function InterventionActions({ intervention, actions, onDone }) {
     }
   }
 
+  const complete = async () => {
+    setCompleting(true)
+    try {
+      await axios.post(`${API}/interventions/${intervention._id}/complete`, {}, { headers: authHeaders() })
+      toast.success(`${intervention.number} accomplie : il reste le rapport pour la clôturer`)
+      onDone()
+    } catch (err) {
+      toast.error(errorMessage(err, 'Impossible de marquer comme accomplie.'))
+    } finally {
+      setCompleting(false)
+    }
+  }
+
   const close = (o) => { if (!o) setDialog(null) }
 
   return (
@@ -284,7 +298,9 @@ export function InterventionActions({ intervention, actions, onDone }) {
       <h2 className="demande-card__title">Suivi de l'intervention</h2>
       {showLate && (
         <p className="intervention-notice">
-          La fin prévue est passée : marquez l'intervention comme accomplie avec le rapport, ou reportez-la.
+          {actions.close
+            ? 'La fin prévue est passée : joignez le rapport pour clôturer l\'intervention.'
+            : 'La fin prévue est passée : marquez l\'intervention comme accomplie, ou reportez-la.'}
         </p>
       )}
       <div className="intervention-actions">
@@ -292,7 +308,12 @@ export function InterventionActions({ intervention, actions, onDone }) {
           <Button onClick={start} disabled={starting}><Play /> {starting ? 'Démarrage...' : 'Démarrer'}</Button>
         )}
         {actions.complete && (
-          <Button variant={actions.start ? 'outline' : 'default'} onClick={() => setDialog('complete')}><CheckCircle2 /> Accomplie</Button>
+          <Button variant={actions.start ? 'outline' : 'default'} onClick={complete} disabled={completing}>
+            <CheckCircle2 /> {completing ? 'Enregistrement...' : 'Accomplie'}
+          </Button>
+        )}
+        {actions.close && (
+          <Button onClick={() => setDialog('close')}><FileCheck /> Clôturer avec le rapport</Button>
         )}
         {actions.postpone && (
           <Button variant="outline" onClick={() => setDialog('postpone')}><CalendarClock /> Reporter</Button>
@@ -310,7 +331,7 @@ export function InterventionActions({ intervention, actions, onDone }) {
       {/* key : après un report, la fenêtre repart du nouveau créneau */}
       {actions.postpone && <PostponeDialog key={`${intervention.start}|${intervention.end}`} intervention={intervention} open={dialog === 'postpone'} onOpenChange={close} onDone={onDone} />}
       {actions.cancel && <CancelDialog intervention={intervention} open={dialog === 'cancel'} onOpenChange={close} onDone={onDone} />}
-      {actions.complete && <CompleteDialog intervention={intervention} open={dialog === 'complete'} onOpenChange={close} onDone={onDone} />}
+      {actions.close && <CloseDialog intervention={intervention} open={dialog === 'close'} onOpenChange={close} onDone={onDone} />}
     </section>
   )
 }

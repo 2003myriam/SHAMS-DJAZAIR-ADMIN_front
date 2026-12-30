@@ -220,7 +220,7 @@ export function OfficeActions({ intervention, actions, onDone }) {
   const [busy, setBusy] = useState(null)
   if (!actions) return null
   // bloc réservé au commercial / admin ; il y voit aussi où en est le rapport (attendu, reçu, envoyé au client)
-  const show = actions.isOffice && (actions.reschedule || actions.validate || actions.reportLate || intervention.status === 'accomplie')
+  const show = actions.isOffice && (actions.reschedule || actions.validate || actions.reportLate || intervention.status === 'cloturee')
   if (!show) return null
 
   const post = async (key, path, body, success) => {
@@ -247,7 +247,7 @@ export function OfficeActions({ intervention, actions, onDone }) {
           {actions.lastReminderAt && ` Dernière relance : ${dateTime(actions.lastReminderAt)}.`}
         </p>
       )}
-      {intervention.status === 'accomplie' && (
+      {intervention.status === 'cloturee' && (
         <p className="intervention-hint">
           {intervention.report?.sentAt
             ? `Rapport envoyé au client le ${new Date(intervention.report.sentAt).toLocaleDateString('fr-FR')}.`
@@ -284,7 +284,7 @@ export function OfficeActions({ intervention, actions, onDone }) {
             <Undo2 /> Marquer comme non envoyé
           </Button>
         )}
-        {intervention.status === 'accomplie' && intervention.report?.sentAt && !actions.unmarkSent && (
+        {intervention.status === 'cloturee' && intervention.report?.sentAt && !actions.unmarkSent && (
           <span className="inline-flex items-center gap-1 text-sm text-muted-foreground"><CheckCircle2 className="size-4" /> Envoyé</span>
         )}
       </div>

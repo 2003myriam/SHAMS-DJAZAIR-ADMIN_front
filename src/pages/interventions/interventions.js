@@ -35,6 +35,7 @@ export const STATUS_LABELS = {
   a_reprogrammer: 'À reprogrammer',
   en_cours: 'En cours',
   accomplie: 'Accomplie',
+  cloturee: 'Clôturée',
   annulee: 'Annulée',
 }
 

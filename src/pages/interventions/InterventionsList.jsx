@@ -62,7 +62,7 @@ function InterventionsList() {
         params: {
           from: from.toISOString(),
           to: to.toISOString(),
-          status: 'en_attente_validation,planifiee,en_cours,a_reprogrammer,accomplie',
+          status: 'en_attente_validation,planifiee,en_cours,a_reprogrammer,accomplie,cloturee',
           ...(scope === 'me' ? (isEngineer ? { engineer: 'me' } : { createdBy: 'me' }) : {}),
         },
       })

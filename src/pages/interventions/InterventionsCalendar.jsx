@@ -1,6 +1,6 @@
 // Calendrier des interventions (visible par tous) : vue mois / semaine / jour.
 // - couleur = catégorie ; repères : urgente (!), en attente de l'admin (pointillés), à reprogrammer (estompée),
-//   accomplie (✓), annulée (barrée, seulement si on filtre sur « Annulée »)
+//   accomplie ou clôturée (✓), annulée (barrée, seulement si on filtre sur « Annulée »)
 // - filtres : ingénieur (« Moi » par défaut pour un ingénieur), catégorie, statut
 // - clic sur une intervention : sa fiche ; bouton + sur un jour (commercial / admin) : planifier à cette date
 // La vue et la date sont gardées dans l'adresse (?vue=mois&date=2027-01-01) : le bouton retour y ramène.
@@ -23,7 +23,7 @@ import './Interventions.css'
 const VIEWS = { mois: 'Mois', semaine: 'Semaine', jour: 'Jour' }
 const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 // statuts affichés par défaut : tout sauf les annulées
-const ACTIVE_STATUSES = 'en_attente_validation,planifiee,en_cours,a_reprogrammer,accomplie'
+const ACTIVE_STATUSES = 'en_attente_validation,planifiee,en_cours,a_reprogrammer,accomplie,cloturee'
 
 // ---------- dates (heure locale) ----------
 const parseDay = (s) => {
@@ -86,7 +86,7 @@ function Chip({ i, day, weekStart, detailed }) {
       {showText ? (
         <>
           {i.urgent && <span className="cal-chip__urgent">!</span>}
-          {i.status === 'accomplie' && <span className="cal-chip__done">✓</span>}
+          {['accomplie', 'cloturee'].includes(i.status) && <span className="cal-chip__done">✓</span>}
           <span className="cal-chip__time">{startsToday ? toTimeInput(s) : '↳'}</span>
           <span className="cal-chip__text">{categoryLabel(i)} · {client?.fullName}</span>
         </>
