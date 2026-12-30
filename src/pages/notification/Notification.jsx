@@ -18,7 +18,8 @@ import { toast } from "sonner"
 import { Header } from "@/layouts/header"
 import { Main } from "@/layouts/main"
 import Pagination from "@mui/material/Pagination"
-import { useUnreadRefresh } from "@/context/NotificationsContext"
+import { useNotifications, useUnreadRefresh } from "@/context/NotificationsContext"
+import { usePermission } from "@/hooks/usePermission"
 import '@/styles/list-page.css'
 import "./Notification.css"
 
@@ -137,9 +138,14 @@ function Notification() {
         }
     };
 
+    // notifications reçues en direct : la liste se recharge à chaque nouvelle
+    const liveNotifications = useNotifications()
+    // les boutons de suppression sont visibles seulement avec la permission notifications:delete
+    const canDelete = usePermission("notifications", "delete")
+
     useEffect(() => {
-        getNotifications("all", 1)
-    }, [])
+        getNotifications(filter, pagination.currentPage)
+    }, [liveNotifications.length])
 
     // ==========================================
     // Changement de page (on garde le filtre actif)
@@ -153,9 +159,10 @@ function Notification() {
     // ==========================================
     const { refreshUnread } = useUnreadRefresh()
 
-    const toggleRead = async (id) => {
+    const toggleRead = async (notif) => {
+        const id = notif._id
         try {
-            const response = await axios.patch(`${import.meta.env.VITE_API_URL}/notification/${id}/read`, {}, { headers: authHeaders() })
+            const response = await axios.patch(`${import.meta.env.VITE_API_URL}/notification/${id}/read`, { isRead: !notif.isRead }, { headers: authHeaders() })
             const isRead = response.data.data.isRead
             if (filter === "all") {
                 // on met à jour seulement isRead pour garder les données populées
@@ -223,7 +230,7 @@ function Notification() {
         if (!notif.relatedId) return
 
         // ouvrir une notification la marque comme lue
-        if (!notif.isRead) toggleRead(notif._id)
+        if (!notif.isRead) toggleRead(notif)
 
         const related = typeof notif.relatedId === "object" ? notif.relatedId : null
         const id = related?._id || notif.relatedId
@@ -265,12 +272,16 @@ function Notification() {
                     </div>
 
                     {/* Suppressions groupées (avec confirmation) */}
-                    <Button variant="outline" onClick={() => setConfirmDelete("read")}>
-                        <CheckCheck />Supprimer les lues
-                    </Button>
-                    <Button variant="outline" className="notif__delete-all" onClick={() => setConfirmDelete("all")}>
-                        <Trash2 />Tout supprimer
-                    </Button>
+                    {canDelete && (
+                        <>
+                            <Button variant="outline" onClick={() => setConfirmDelete("read")}>
+                                <CheckCheck />Supprimer les lues
+                            </Button>
+                            <Button variant="outline" className="notif__delete-all" onClick={() => setConfirmDelete("all")}>
+                                <Trash2 />Tout supprimer
+                            </Button>
+                        </>
+                    )}
                     </div>
                 </div>
 
@@ -324,23 +335,25 @@ function Notification() {
                                         variant="ghost"
                                         size="icon"
                                         className={`notif__read ${notif.isRead ? "notif__read--done" : ""}`}
-                                        onClick={() => toggleRead(notif._id)}
+                                        onClick={() => toggleRead(notif)}
                                         aria-label={notif.isRead ? "Marquer comme non lue" : "Marquer comme lue"}
                                         title={notif.isRead ? "Marquer comme non lue" : "Marquer comme lue"}
                                     >
                                         {notif.isRead ? <CheckCheck /> : <Check />}
                                     </Button>
                                     {/* Supprimer la notification */}
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="notif__delete"
-                                        onClick={() => deleteNotif(notif._id)}
-                                        aria-label="Supprimer la notification"
-                                        title="Supprimer la notification"
-                                    >
-                                        <Trash2 />
-                                    </Button>
+                                    {canDelete && (
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="notif__delete"
+                                            onClick={() => deleteNotif(notif._id)}
+                                            aria-label="Supprimer la notification"
+                                            title="Supprimer la notification"
+                                        >
+                                            <Trash2 />
+                                        </Button>
+                                    )}
                                 </div>
                             </article>
                         )

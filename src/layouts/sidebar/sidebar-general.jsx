@@ -52,7 +52,7 @@ export function SidebarGeneral() {
   const [todoCount, setTodoCount] = useState(0)
   useEffect(() => {
     if (!canSeeInterventions) return
-    axios.get(`/my-day`, {
+    axios.get(`${import.meta.env.VITE_API_URL}/my-day`, {
       params: { only: 'todo' },
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
     })

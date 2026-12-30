@@ -28,6 +28,9 @@ const notifLink = (notif) => {
   if (notif.type === 'intervention') return `/interventions/${id}`
   if (notif.type === 'demande') return `/demandes/${id}`
   if (notif.type === 'audit') return `/audits/${id}`
+  // commandes et devis : la liste s'ouvre avec une recherche, et la ligne est surlignée (?id=)
+  if (notif.type === 'commande') return `/commande?id=${id}&search=${encodeURIComponent(notif.relatedId?.orderNumber || '')}`
+  if (notif.type === 'devis') return `/devis?id=${id}&search=${encodeURIComponent(notif.relatedId?.email || '')}`
   return '/notification'
 }
 
@@ -60,7 +63,7 @@ export function Header({ children }) {
   // clic sur une notification : elle passe en lue, puis on ouvre la page liée
   const markRead = (notif) => {
     axios
-      .patch(`${import.meta.env.VITE_API_URL}/notification/${notif._id}/read`, {}, {
+      .patch(`${import.meta.env.VITE_API_URL}/notification/${notif._id}/read`, { isRead: true }, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       })
       .then(() => refreshUnread())
