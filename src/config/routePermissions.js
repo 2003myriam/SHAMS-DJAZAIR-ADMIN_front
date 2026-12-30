@@ -24,6 +24,7 @@ export const ROUTE_PERMISSIONS = [
   ['/employes', ['employees', 'read']],
   ['/parametres/societe', ['settings', 'read']],
   ['/parametres/jours-feries', ['settings', 'read']],
+  ['/parametres/erreurs', ['errorLogs', 'read']],
   ['/rh', ['hr', 'read']],
 ]
 

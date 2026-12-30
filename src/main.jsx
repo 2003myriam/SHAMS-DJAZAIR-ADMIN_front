@@ -5,6 +5,7 @@ import axios from 'axios'
 import { ThemeProvider } from './context/theme-provider'
 import { useAuthStore } from './stores/auth-store'
 import App from './App'
+import { watchBrowserErrors } from './lib/errorReport'
 // Styles globaux
 import './styles/index.css'
 
@@ -19,8 +20,14 @@ axios.interceptors.request.use((config) => {
     config.headers = config.headers || {}
     config.headers.Authorization = `Bearer ${token}`
   }
+  // page ouverte : gardée dans le journal des erreurs si le serveur échoue
+  if (toOurApi) {
+    config.headers = config.headers || {}
+    config.headers['X-Page'] = window.location.pathname
+  }
   return config
 })
+watchBrowserErrors()
 
 // Session expirée pendant qu'on travaille (le serveur répond 401) : retour à la connexion,
 // puis retour automatique à la même page (?redirect=). Avant, la page affichait seulement des erreurs.

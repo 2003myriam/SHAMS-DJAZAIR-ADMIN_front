@@ -10,6 +10,7 @@ import { SearchProvider } from '@/context/search-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { SidebarGeneral } from '@/layouts/sidebar/sidebar-general'
 import { hasPermission } from '@/config/haspermission'
+import { ErrorBoundary } from '@/components/error-boundary'
 import { routePermission } from '@/config/routePermissions'
 import './layouts.css'
 
@@ -90,7 +91,8 @@ export function AuthenticatedLayout() {
         <SidebarGeneral />
         {/* la page de la route actuelle s'affiche ici */}
         <SidebarInset>
-          {allowed ? <Outlet /> : <AccessDenied />}
+          {/* une page qui plante affiche un message ; changer de page l'efface */}
+          {allowed ? <ErrorBoundary page={location.pathname}><Outlet /></ErrorBoundary> : <AccessDenied />}
         </SidebarInset>
         <PdfMarksDialog />
       </SidebarProvider>

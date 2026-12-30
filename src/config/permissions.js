@@ -27,6 +27,7 @@ const permissions = {
     missionExpenses: ["read", "create", "update", "delete"],
     profit: ['read', 'update'],
     hr: ["read", "create", "update", "delete"],
+    errorLogs: ["read", "update"],
     notifications: ["read", "update", "delete"],
   },
 
@@ -57,6 +58,7 @@ const permissions = {
     missionExpenses: ["read"],
     profit: [],
     hr: [],
+    errorLogs: [],
     notifications: ["read", "update", "delete"],
   },
 
@@ -87,6 +89,7 @@ const permissions = {
     missionExpenses: ["read"],
     profit: [],
     hr: [],
+    errorLogs: [],
     notifications: ["read", "update"],
   },
 
@@ -115,6 +118,7 @@ const permissions = {
     missionExpenses: ["read", "create"],
     profit: [],
     hr: [],
+    errorLogs: [],
     notifications: ["read", "update"],
   },
 
@@ -143,6 +147,7 @@ const permissions = {
     missionExpenses: ["read"],
     profit: ['read', 'update'],
     hr: [],
+    errorLogs: [],
     notifications: ["read", "update"],
   },
 
@@ -172,6 +177,7 @@ const permissions = {
     missionExpenses: [],
     profit: [],
     hr: ["read", "create", "update"],
+    errorLogs: [],
     notifications: ["read", "update"],
   },
   customer: {
@@ -199,6 +205,7 @@ const permissions = {
     missionExpenses: [],
     profit: [],
     hr: [],
+    errorLogs: [],
     notifications: [],
   },
 };

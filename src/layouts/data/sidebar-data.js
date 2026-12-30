@@ -76,6 +76,7 @@ export const MENU_ITEMS2 = [
   {key: 'AddEmployee', label: 'Ajouter un employé',parent: 'Parametres',path: '/employes/ajouter', permission: ['employees', 'create'], hideInSidebar: true,},
   {key: 'CompanySettings', label: 'Société et facturation',parent: 'Parametres',path: '/parametres/societe', permission: ['settings', 'update'],},
   {key: 'Holidays', label: 'Jours fériés',parent: 'Parametres',path: '/parametres/jours-feries', permission: ['settings', 'update'],},
+  {key: 'ErrorLogs', label: 'Journal des erreurs',parent: 'Parametres',path: '/parametres/erreurs', permission: ['errorLogs', 'read'],},
 ]
 
 // La section est-elle prévue pour ce rôle ?

@@ -39,6 +39,7 @@ import InterventionsSuivi from './pages/interventions/InterventionsSuivi'
 import NouvelleIntervention from './pages/interventions/NouvelleIntervention'
 import InterventionDetail from './pages/interventions/InterventionDetail'
 import CompanySettings, { JoursFeries } from './pages/parametres/CompanySettings'
+import JournalErreurs from './pages/parametres/JournalErreurs'
 import Factures from './pages/factures/Factures'
 import Tresorerie from './pages/finance/Tresorerie'
 import MonEspaceRH from './pages/rh/MonEspaceRH'
@@ -117,6 +118,7 @@ export default function App() {
             <Route path='/interventions/:id' element={<InterventionDetail />} />
             <Route path='/parametres/societe' element={<CompanySettings />} />
             <Route path='/parametres/jours-feries' element={<JoursFeries />} />
+            <Route path='/parametres/erreurs' element={<JournalErreurs />} />
             <Route path='/factures' element={<Factures />} />
             <Route path='/tresorerie' element={<Tresorerie />} />
             {/* RH (29/12) */}
