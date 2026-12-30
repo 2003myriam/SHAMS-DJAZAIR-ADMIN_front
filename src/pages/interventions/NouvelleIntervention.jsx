@@ -52,6 +52,8 @@ function NouvelleIntervention() {
   const [client, setClient] = useState(null)
   const [clientSheetOpen, setClientSheetOpen] = useState(false)
   const [demande, setDemande] = useState(null)
+  // demande d'audit d'origine (ouvert depuis « Planifier l'audit »)
+  const [auditRequest, setAuditRequest] = useState(null)
   const [company, setCompany] = useState(null)
   const [companyContacts, setCompanyContacts] = useState([])
   // ?date=AAAA-MM-JJ : ouvert depuis un jour du calendrier
@@ -99,6 +101,7 @@ function NouvelleIntervention() {
           headers: { Authorization: `Bearer ${token}` },
         })
         const audit = response.data.data
+        setAuditRequest(audit)
 
         const fullName = `${audit.firstName || ''} ${audit.lastName || ''}`.trim()
 
@@ -288,6 +291,7 @@ function NouvelleIntervention() {
         {
           clientId: client._id,
           demandeId: demande?._id,
+          auditRequestId: auditRequest?._id,
           category: form.category,
           categoryDetail: form.categoryDetail,
           context: form.context,
@@ -315,6 +319,7 @@ function NouvelleIntervention() {
     setCreated(null)
     setClient(null)
     setDemande(null)
+    setAuditRequest(null)
     setForm(EMPTY_FORM)
   }
 
@@ -389,6 +394,12 @@ function NouvelleIntervention() {
               <p className="intervention-linked">
                 <FileText />
                 Liée à la demande <Link to={`/demandes/${demande._id}`}>{demande.number}</Link>
+              </p>
+            )}
+            {auditRequest && (
+              <p className="intervention-linked">
+                <FileText />
+                Liée à la <Link to={`/audits/${auditRequest._id}`}>demande d'audit de {auditRequest.companyName}</Link>
               </p>
             )}
             <ClientPicker

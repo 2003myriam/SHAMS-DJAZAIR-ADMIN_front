@@ -4,11 +4,20 @@ export const AUDIT_STATUS = {
     nouveau: "Nouveau",
     contacte: "Contacté",
     planifie: "Planifié",
+    annule: "Annulé",
+}
+
+// Anciens statuts : on ne peut plus les choisir (la suite se suit dans l'intervention),
+// mais ils existent encore dans l'historique des anciennes demandes
+const OLD_AUDIT_STATUS = {
     en_cours: "En cours",
     rapport_envoye: "Rapport envoyé",
     termine: "Terminé",
-    annule: "Annulé",
 }
+
+// Libellé d'un statut, actuel ou ancien
+export const auditStatusLabel = (status) =>
+    AUDIT_STATUS[status] || OLD_AUDIT_STATUS[status] || status
 
 export const AUDIT_URGENCY = {
     normale: "Normale",

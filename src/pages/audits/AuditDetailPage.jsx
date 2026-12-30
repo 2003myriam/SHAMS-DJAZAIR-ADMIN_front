@@ -6,6 +6,7 @@ import {
     AlertTriangle,
     ArrowLeft,
     Building2,
+    CalendarCheck,
     CalendarPlus,
     ClipboardCheck,
     Cpu,
@@ -23,11 +24,12 @@ import { Button } from '@/components/ui/button'
 import { usePermission } from '@/hooks/usePermission'
 import AuditSuivi from './components/AuditSuivi'
 import DeleteConfirmation from './components/DeleteConfirmation'
+import { STATUS_LABELS, formatSlot, personName } from '../interventions/interventions'
 import {
     AUDIT_OBJECTIVES,
-    AUDIT_STATUS,
     AUDIT_URGENCY,
     EQUIPMENT_AGE,
+    auditStatusLabel,
     auditTypeLabel,
     formatLongDate,
     sectorLabel,
@@ -146,6 +148,8 @@ function AuditDetailPage() {
 
     const installation = audit.installation || {}
     const site = audit.site || {}
+    // intervention créée avec « Planifier l'audit » (null si pas encore planifié)
+    const intervention = audit.intervention
     const isUrgent = audit.urgency === 'urgente' || audit.urgency === 'critique'
     const initials = `${audit.firstName?.[0] || ''}${audit.lastName?.[0] || ''}`.toUpperCase() || '?'
 
@@ -175,13 +179,20 @@ function AuditDetailPage() {
                         )}
                         <span className="audit-state audit-page__status">
                             <span className={`audit-status__dot audit-status--${audit.status}`} />
-                            {AUDIT_STATUS[audit.status] || audit.status}
+                            {auditStatusLabel(audit.status)}
                         </span>
 
                         {/* Planifier : ouvre le formulaire d'intervention pré-rempli (audit énergétique, contexte, lieu, contact) */}
-                        {canPlan && (
+                        {canPlan && !intervention && (
                             <Button size="sm" asChild>
                                 <Link to={`/interventions/nouvelle?audit=${audit._id}`}><CalendarPlus />Planifier l'audit</Link>
+                            </Button>
+                        )}
+
+                        {/* Déjà planifié : on ouvre l'intervention au lieu d'en créer une deuxième */}
+                        {intervention && (
+                            <Button size="sm" asChild>
+                                <Link to={`/interventions/${intervention._id}`}><CalendarCheck />Voir l'intervention</Link>
                             </Button>
                         )}
 
@@ -303,6 +314,21 @@ function AuditDetailPage() {
                             )}
                         </Card>
 
+                        {/* ===== Intervention liée : lecture seule, tout se modifie dans l'intervention ===== */}
+                        {intervention && (
+                            <Card icon={CalendarCheck} title="Intervention">
+                                <dl className="audit-page__grid audit-page__grid--single">
+                                    <Row label="Numéro">{intervention.number}</Row>
+                                    <Row label="Avancement">{STATUS_LABELS[intervention.status]}</Row>
+                                    <Row label="Date">{formatSlot(intervention.start, intervention.end)}</Row>
+                                    <Row label="Ingénieurs">{intervention.engineers.map(personName).join(', ')}</Row>
+                                    <Row label="Rapport">
+                                        {intervention.report?.sentAt && `Envoyé au client le ${formatLongDate(intervention.report.sentAt)}`}
+                                    </Row>
+                                </dl>
+                            </Card>
+                        )}
+
                         {/* ===== Historique : une ligne par "Enregistrer" (le plus récent en haut) ===== */}
                         <Card icon={History} title="Historique">
                             {!audit.history || audit.history.length === 0 ? (
@@ -335,7 +361,7 @@ function AuditDetailPage() {
                                                     Statut :{' '}
                                                     <span className="audit-state">
                                                         <span className={`audit-status__dot audit-status--${h.status}`} />
-                                                        {AUDIT_STATUS[h.status] || h.status}
+                                                        {auditStatusLabel(h.status)}
                                                     </span>
                                                 </p>
                                             )}

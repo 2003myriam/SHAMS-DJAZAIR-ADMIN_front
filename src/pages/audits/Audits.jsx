@@ -10,6 +10,7 @@ import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import {
     AUDIT_STATUS,
+    auditStatusLabel,
     AUDIT_TYPES,
     AUDIT_URGENCY,
     auditTypeLabel,
@@ -282,7 +283,7 @@ function Audits() {
                                     {/* Statut */}
                                     <span className="audit-state">
                                         <span className={`audit-status__dot audit-status--${audit.status}`} />
-                                        {AUDIT_STATUS[audit.status] || audit.status}
+                                        {auditStatusLabel(audit.status)}
                                     </span>
 
                                     <ChevronRight className="audit-row__chevron" />

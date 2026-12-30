@@ -129,6 +129,12 @@ function InterventionDetail() {
                     <span>Demande <Link className="font-medium hover:underline" to={`/demandes/${i.demandeId._id}`}>{i.demandeId.number}</Link></span>
                   </div>
                 )}
+                {i.auditRequestId && (
+                  <div className="intervention-info__row">
+                    <FileText />
+                    <span>Demande d'audit <Link className="font-medium hover:underline" to={`/audits/${i.auditRequestId._id}`}>{i.auditRequestId.companyName}</Link></span>
+                  </div>
+                )}
               </div>
               <div className="border-t pt-3">
                 <p className="intervention-context">{i.context}</p>

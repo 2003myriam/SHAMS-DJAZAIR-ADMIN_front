@@ -214,7 +214,6 @@ export function CompanySheet({ open, onOpenChange, company, initialValues, onCom
                                 placeholder="contact@entreprise.com"
                                 value={form.email}
                                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                                required
                             />
                         </div>
 
@@ -237,7 +236,6 @@ export function CompanySheet({ open, onOpenChange, company, initialValues, onCom
                                 placeholder="Adresse de l'entreprise"
                                 value={form.address}
                                 onChange={(e) => setForm({ ...form, address: e.target.value })}
-                                required
                             />
                         </div>
 
