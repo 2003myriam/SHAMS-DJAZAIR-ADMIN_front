@@ -13,6 +13,7 @@ import { Main } from '@/layouts/main'
 import { usePermission } from '@/hooks/usePermission'
 import { parseDA, parsePercent, toInputDA, toInputPercent } from '@/lib/money'
 import { API, authHeaders } from '../demandes/pipeline'
+import { SignatureCachetCard } from './SignatureCachet'
 import '../products/Produits.css'
 import '../demandes/Demandes.css'
 
@@ -190,6 +191,8 @@ function CompanySettings() {
             )}
           </form>
         )}
+        {/* hors du formulaire : chaque image est enregistrée tout de suite */}
+        {form && canEdit && <div className="demande-form mt-6"><SignatureCachetCard /></div>}
       </Main>
     </>
   )

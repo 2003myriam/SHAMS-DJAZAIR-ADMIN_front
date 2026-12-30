@@ -1,12 +1,13 @@
-// Demandes de devis aux fournisseurs (DDP-AAAA-NNNN) — 29/12.
+// Demandes de prix aux fournisseurs (DDP-AAAA-NNNN) — 29/12.
 //  - depuis une demande client (articles repris de ses lignes, modifiables) ou libre (stock, besoin interne) ;
 //  - un PDF par fournisseur (numéro chacun), sans prix ni nom de client, à télécharger et envoyer soi-même ;
+//  - demande libre : « Créer le bon d'achat » avec les prix reçus (reliée à un client : depuis la demande) ;
 //  - suivi : à envoyer -> envoyée -> réponse reçue (prix saisis dans la consultation, « réponse à DDP-… ») ; annulée.
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { Ban, Download, FileQuestion, Plus, Send, Trash2, X } from 'lucide-react'
+import { Ban, Download, FileQuestion, FileText, Plus, Send, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,10 +17,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
 import { usePermission } from '@/hooks/usePermission'
+import { computeTotals, formatDA, lineTotalOf, parseDA, parsePercent, toInputPercent } from '@/lib/money'
 import { downloadPdf } from '@/lib/pdfMarks'
 import { API, authHeaders, formatDate } from '../demandes/pipeline'
 import { todayDZ } from '../factures/invoiceLabels'
-import { PartyPicker, ReasonForm, errorMessage } from '../finance/common'
+import { Field, PartyPicker, ReasonForm, errorMessage } from '../finance/common'
 import '../products/Produits.css'
 import '../demandes/Demandes.css'
 import '../factures/Factures.css'
@@ -92,7 +94,7 @@ export function QuoteRequestDialog({ open, onOpenChange, demande, onDone }) {
       setCreated(r.data.data)
       onDone?.()
     } catch (e) {
-      toast.error(errorMessage(e, 'Impossible de créer la demande de devis.'))
+      toast.error(errorMessage(e, 'Impossible de créer la demande de prix.'))
     } finally {
       setSending(false)
     }
@@ -102,7 +104,7 @@ export function QuoteRequestDialog({ open, onOpenChange, demande, onDone }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[min(64rem,calc(100vw-10rem))] max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Demande de devis fournisseur{demande ? ` — ${demande.number}` : ''}</DialogTitle>
+          <DialogTitle>Demande de prix fournisseur{demande ? ` — ${demande.number}` : ''}</DialogTitle>
           <DialogDescription>
             Un document par fournisseur, avec son propre numéro. Aucun prix et aucun nom de client ne sont imprimés.
             Vous téléchargez le PDF et l'envoyez vous-même.
@@ -194,10 +196,90 @@ export function QuoteRequestDialog({ open, onOpenChange, demande, onDone }) {
   )
 }
 
+// ---------- bon d'achat d'une demande libre : prix reçus du fournisseur ----------
+function FreeOrderForm({ q, onClose, onDone }) {
+  const [form, setForm] = useState(null)
+  const [sending, setSending] = useState(false)
+  useEffect(() => {
+    let alive = true
+    Promise.all([
+      axios.get(`${API}/quote-requests/${q._id}`, { headers: authHeaders() }),
+      axios.get(`${API}/settings/company`, { headers: authHeaders() }),
+    ]).then(([a, b]) => {
+      if (!alive) return
+      const s = b.data.data
+      setForm({
+        lines: a.data.data.lines.map((l) => ({ ...l, include: true, quantity: l.quantity == null ? '' : String(l.quantity).replace('.', ','), price: '' })),
+        vat: toInputPercent(s.vatRateBp), deliveryAddress: s.address || '', conditions: '',
+      })
+    }).catch((e) => toast.error(errorMessage(e, 'Chargement impossible.')))
+    return () => { alive = false }
+  }, [q._id])
+  if (!form) return <p className="text-sm text-muted-foreground">Chargement...</p>
+  const setLine = (n, patch) => setForm((f) => ({ ...f, lines: f.lines.map((l) => (l.n === n ? { ...l, ...patch } : l)) }))
+  const read = (l) => {
+    const quantity = Math.round(Number(String(l.quantity).trim().replace(',', '.')) * 1000) / 1000
+    const unitPrice = parseDA(l.price)
+    return quantity > 0 && unitPrice > 0 ? { n: l.n, quantity, unitPrice, total: lineTotalOf(unitPrice, quantity) } : null
+  }
+  const picked = form.lines.filter((l) => l.include)
+  const values = picked.map(read)
+  const vatRateBp = parsePercent(form.vat || '0')
+  const vatOk = Number.isInteger(vatRateBp) && vatRateBp >= 0 && vatRateBp <= 10000
+  const ready = picked.length > 0 && values.every(Boolean) && vatOk
+  const totals = ready ? computeTotals(values.map((v) => v.total), vatRateBp) : null
+  const submit = async () => {
+    setSending(true)
+    try {
+      const r = await axios.post(`${API}/quote-requests/${q._id}/purchase-order`, {
+        lines: values.map(({ n, quantity, unitPrice }) => ({ n, quantity, unitPrice })),
+        vatRateBp, deliveryAddress: form.deliveryAddress, conditions: form.conditions, expectedTTC: totals.ttc,
+      }, { headers: authHeaders() })
+      toast.success(r.data.message)
+      onDone()
+      downloadPdf(`${API}/purchase-orders/${r.data.data._id}/pdf`, `${r.data.data.number}.pdf`)
+    } catch (e) {
+      toast.error(errorMessage(e, "Impossible de créer le bon d'achat."))
+    } finally {
+      setSending(false)
+    }
+  }
+  return (
+    <div className="grid gap-4">
+      <table className="demande-lines money-table text-sm">
+        <thead><tr><th className="w-8" /><th>Désignation</th><th>Qté</th><th>Prix unit. HT (DA)</th><th className="text-end">Total HT</th></tr></thead>
+        <tbody>{form.lines.map((l) => {
+          const v = l.include ? read(l) : null
+          return (
+            <tr key={l.n} className={l.include ? '' : 'opacity-50'}>
+              <td><Checkbox checked={l.include} onCheckedChange={(x) => setLine(l.n, { include: !!x })} aria-label={`Commander ${l.title}`} /></td>
+              <td>{l.title}<span className="block text-xs text-muted-foreground">{[l.reference, l.brand, l.details].filter(Boolean).join(' · ')}</span></td>
+              <td><span className="flex items-center gap-1"><Input className="h-8 w-20" inputMode="decimal" disabled={!l.include} value={l.quantity} onChange={(e) => setLine(l.n, { quantity: e.target.value })} aria-label={`Quantité ${l.title}`} /> {l.unit}</span></td>
+              <td><Input className="h-8 w-32" inputMode="decimal" placeholder="0,00" disabled={!l.include} value={l.price} onChange={(e) => setLine(l.n, { price: e.target.value })} aria-label={`Prix ${l.title}`} /></td>
+              <td className="text-end whitespace-nowrap">{v ? formatDA(v.total) : '—'}</td>
+            </tr>
+          )
+        })}</tbody>
+      </table>
+      <div className="grid gap-3 sm:grid-cols-[8rem_1fr_auto]">
+        <Field id="fo-vat" label="TVA (%)" hint="0 : fournisseur étranger."><Input id="fo-vat" inputMode="decimal" value={form.vat} onChange={(e) => setForm((f) => ({ ...f, vat: e.target.value }))} /></Field>
+        <Field id="fo-addr" label="Adresse de livraison"><Input id="fo-addr" maxLength={300} value={form.deliveryAddress} onChange={(e) => setForm((f) => ({ ...f, deliveryAddress: e.target.value }))} /></Field>
+        <div className="text-sm sm:text-end">{totals ? <>HT {formatDA(totals.ht)} · TVA {formatDA(totals.tva)}<br /><strong>TTC {formatDA(totals.ttc)} DA</strong></> : <span className="text-muted-foreground">Saisissez les quantités et les prix.</span>}</div>
+      </div>
+      <Field id="fo-cond" label="Conditions (délai, paiement...)"><Textarea id="fo-cond" maxLength={1000} value={form.conditions} onChange={(e) => setForm((f) => ({ ...f, conditions: e.target.value }))} /></Field>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>Fermer</Button>
+        <Button disabled={!ready || sending} onClick={submit}><FileText /> {sending ? 'Création...' : "Créer le bon d'achat"}</Button>
+      </DialogFooter>
+    </div>
+  )
+}
+
 // ---------- actions d'une DDP ----------
 function QrActions({ q, onChanged }) {
   const canUpdate = usePermission('purchaseOrders', 'update')
-  const [dialog, setDialog] = useState(null) // 'cancel' | 'answer'
+  const canCreate = usePermission('purchaseOrders', 'create')
+  const [dialog, setDialog] = useState(null) // 'cancel' | 'answer' | 'order'
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const status = async (s, extra = {}) => {
@@ -220,15 +302,17 @@ function QrActions({ q, onChanged }) {
         <Button variant="ghost" size="sm" title="Télécharger le PDF" onClick={() => downloadPdf(`${API}/quote-requests/${q._id}/pdf`, `${q.number} - ${q.party.name}.pdf`)}><Download /></Button>
         {canUpdate && q.status === 'a_envoyer' && <Button variant="outline" size="sm" disabled={busy} onClick={() => status('envoyee')}><Send /> Marquer envoyée</Button>}
         {canUpdate && open && (q.demandeId
-          ? <Button variant="outline" size="sm" asChild><Link to={`/demandes/${q.demandeId}`} title="Saisir les prix dans « Consultation fournisseurs », en choisissant « réponse à » cette demande de devis">Saisir les prix</Link></Button>
+          ? <Button variant="outline" size="sm" asChild><Link to={`/demandes/${q.demandeId}`} title="Saisir les prix dans « Consultation fournisseurs », en choisissant « réponse à » cette demande de prix">Saisir les prix</Link></Button>
           : <Button variant="outline" size="sm" onClick={() => setDialog('answer')}>Réponse reçue</Button>)}
+        {q.purchaseOrder && <Button variant="ghost" size="sm" asChild><Link to="/bons-achat" title="Voir les bons d'achat"><FileText /> {q.purchaseOrder.number}</Link></Button>}
+        {canCreate && !q.demandeId && !q.purchaseOrder && q.status !== 'annulee' && <Button size="sm" onClick={() => setDialog('order')}><FileText /> Créer le bon d'achat</Button>}
         {canUpdate && open && <Button variant="ghost" size="sm" title="Annuler" onClick={() => setDialog('cancel')}><Ban /></Button>}
       </div>
       <Dialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className={dialog === 'order' ? 'sm:max-w-3xl max-h-[90vh] overflow-y-auto' : 'sm:max-w-md'}>
           <DialogHeader>
-            <DialogTitle>{dialog === 'cancel' ? 'Annuler' : 'Réponse reçue'} — {q.number}</DialogTitle>
-            <DialogDescription>{q.party.name}</DialogDescription>
+            <DialogTitle>{{ cancel: 'Annuler', order: "Créer le bon d'achat" }[dialog] || 'Réponse reçue'} — {q.number}</DialogTitle>
+            <DialogDescription>{q.party.name}{dialog === 'order' && " · saisissez les prix reçus ; décochez ce que vous ne commandez pas."}</DialogDescription>
           </DialogHeader>
           {dialog === 'cancel' && <ReasonForm title={`${q.number} — ${q.party.name}`} action="Annuler la demande" onCancel={() => setDialog(null)}
             onSubmit={async (reason) => {
@@ -237,6 +321,7 @@ function QrActions({ q, onChanged }) {
                 toast.success(r.data.message); setDialog(null); onChanged()
               } catch (e) { toast.error(errorMessage(e, 'Annulation impossible.')) }
             }} />}
+          {dialog === 'order' && <FreeOrderForm q={q} onClose={() => setDialog(null)} onDone={() => { setDialog(null); onChanged() }} />}
           {dialog === 'answer' && (
             <div className="grid gap-3">
               <Textarea rows={3} maxLength={300} placeholder="Ex : offre reçue par email le 30/12, 12 500 DA HT le lot, livraison 2 semaines" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -275,8 +360,8 @@ export function QuoteRequestsCard({ demande }) {
   return (
     <section className="demande-card">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="demande-card__title">Demandes de devis fournisseurs</h2>
-        {canCreate && <Button size="sm" variant="outline" onClick={() => setOpen(true)}><FileQuestion /> Demander un devis</Button>}
+        <h2 className="demande-card__title">Demandes de prix fournisseurs</h2>
+        {canCreate && <Button size="sm" variant="outline" onClick={() => setOpen(true)}><FileQuestion /> Demander les prix</Button>}
       </div>
       {!rows ? <p className="text-sm text-muted-foreground">Chargement...</p> : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune. Envoyez les articles de cette demande à vos fournisseurs pour obtenir leurs prix, puis saisissez leurs réponses dans « Consultation fournisseurs ».</p>
@@ -300,7 +385,7 @@ export function QuoteRequestsCard({ demande }) {
   )
 }
 
-// ---------- page « Demandes de devis » ----------
+// ---------- page « Demandes de prix » ----------
 const FILTERS = { ouvertes: 'En cours', repondue: 'Réponse reçue', annulee: 'Annulées', all: 'Toutes' }
 export default function QuoteRequestsPage() {
   const canCreate = usePermission('purchaseOrders', 'create')
@@ -319,10 +404,10 @@ export default function QuoteRequestsPage() {
       <Main>
         <div className="produits__top">
           <div>
-            <h1 className="produits__title">Demandes de devis fournisseurs</h1>
+            <h1 className="produits__title">Demandes de prix fournisseurs</h1>
             <p className="produits__subtitle">Demandes de prix envoyées à nos fournisseurs, depuis une demande client ou libres (stock, besoin interne).</p>
           </div>
-          {canCreate && <Button onClick={() => setOpen(true)}><Plus /> Nouvelle demande de devis</Button>}
+          {canCreate && <Button onClick={() => setOpen(true)}><Plus /> Nouvelle demande de prix</Button>}
         </div>
         <div className="invoice-filters mb-4">
           {Object.entries(FILTERS).map(([k, l]) => <Button key={k} size="sm" variant={status === k ? 'default' : 'outline'} onClick={() => setStatus(k)}>{l}</Button>)}
@@ -333,7 +418,7 @@ export default function QuoteRequestsPage() {
             <thead><tr><th className="ps-3">N°</th><th>Date</th><th>Fournisseur</th><th>Objet</th><th>Demande</th><th>Articles</th><th>État</th><th className="pe-3" /></tr></thead>
             <tbody>
               {!rows ? <tr><td colSpan={8} className="p-3 text-sm text-muted-foreground">Chargement...</td></tr>
-                : rows.length === 0 ? <tr><td colSpan={8} className="p-3 text-sm text-muted-foreground">Aucune demande de devis.</td></tr>
+                : rows.length === 0 ? <tr><td colSpan={8} className="p-3 text-sm text-muted-foreground">Aucune demande de prix.</td></tr>
                 : rows.map((q) => (
                   <tr key={q._id}>
                     <td className="ps-3 font-medium whitespace-nowrap">{q.number}<LangTag q={q} /></td>

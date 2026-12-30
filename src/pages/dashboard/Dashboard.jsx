@@ -187,13 +187,13 @@ export function Dashboard() {
             <h2 className="intervention-section-title">Bons d'achat sans réponse du fournisseur ({data.alerts.unansweredPOs.length})</h2>
             <div className="grid gap-2">
               {data.alerts.unansweredPOs.map((o) => (
-                <Link key={o._id} to={`/demandes/${o.demandeId}`} className="suivi-row myday-row">
+                <Link key={o._id} to={o.demandeId ? `/demandes/${o.demandeId}` : '/bons-achat'} className="suivi-row myday-row">
                   <span className="suivi-row__main">
                     <span className="suivi-row__top">
                       <span className="intervention-card__number">{o.number}</span>
                       <span className="intervention-late-badge">Envoyé il y a {o.days} j ouvrables</span>
                     </span>
-                    <span className="intervention-card__line">{o.party.name} · demande {o.demandeNumber} · à relancer</span>
+                    <span className="intervention-card__line">{o.party.name} · {o.demandeId ? `demande ${o.demandeNumber}` : `achat libre (${o.quoteRequestNumber})`} · à relancer</span>
                   </span>
                 </Link>
               ))}

@@ -227,14 +227,14 @@ export default function PurchaseOrdersPage() {
         <div className="produits__top">
           <div>
             <h1 className="produits__title">Bons d'achat</h1>
-            <p className="produits__subtitle">Commandes passées à nos fournisseurs après réception des bons de commande clients.</p>
+            <p className="produits__subtitle">Commandes passées à nos fournisseurs : depuis la demande d'un client (une fois son bon de commande reçu), ou depuis une demande de prix libre.</p>
           </div>
         </div>
         <div className="mb-4 grid gap-3 rounded-lg border bg-card p-4 md:grid-cols-4">
           <SelectField id="po-party" label="Fournisseur" value={filters.partyId || '__all'} onChange={set('partyId')} options={opt(data?.filters?.parties)} />
           <SelectField id="po-client" label="Client" value={filters.clientId || '__all'} onChange={set('clientId')} options={opt(data?.filters?.clients)} />
           <SelectField id="po-status" label="État" value={filters.status || '__all'} onChange={set('status')} options={{ __all: 'Tous', ...Object.fromEntries(Object.entries(PO_STATUS).map(([k, v]) => [k, v.label])) }} />
-          <Field id="po-search" label="Recherche"><Input id="po-search" value={filters.search} onChange={(e) => set('search')(e.target.value)} placeholder="BA-, DEM-, n° BC client..." /></Field>
+          <Field id="po-search" label="Recherche"><Input id="po-search" value={filters.search} onChange={(e) => set('search')(e.target.value)} placeholder="BA-, DEM-, DDP-, n° BC client..." /></Field>
         </div>
         <section className="overflow-x-auto rounded-lg border bg-card">
           <table className="demande-lines money-table">
@@ -248,7 +248,7 @@ export default function PurchaseOrdersPage() {
                     <td className="whitespace-nowrap">{formatDate(o.issuedAt)}</td>
                     <td>{o.party.name}</td>
                     <td>{o.clientName || '—'}</td>
-                    <td><Link className="underline" to={`/demandes/${o.demandeId}`}>{o.demandeNumber}</Link>{o.clientPONumber && <span className="block text-xs text-muted-foreground">BC {o.clientPONumber}</span>}</td>
+                    <td>{o.demandeId ? <Link className="underline" to={`/demandes/${o.demandeId}`}>{o.demandeNumber}</Link> : <span className="text-muted-foreground">achat libre ({o.quoteRequestNumber})</span>}{o.clientPONumber && <span className="block text-xs text-muted-foreground">BC {o.clientPONumber}</span>}</td>
                     <td className="text-end whitespace-nowrap">{formatDA(o.totals.ttc)}</td>
                     <td><PoBadge status={o.status} /></td>
                     <td className="pe-3"><PoActions order={o} onChanged={load} /></td>

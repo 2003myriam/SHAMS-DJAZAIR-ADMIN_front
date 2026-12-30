@@ -38,7 +38,7 @@ export const MENU_ITEMS2 = [
   // page ouverte par les boutons « Ajouter une demande » : pas dans le menu, seulement dans Ctrl+K
   {key: 'NewDemande', label: 'Ajouter une demande',parent: 'Orders',path: '/demandes/nouvelle', permission: ['devis', 'create'], hideInSidebar: true,},
   // ACHATS
-  {key: 'QuoteRequests', label: 'Demandes de devis', parent: 'Purchases', path: '/demandes-devis-fournisseurs', permission: ['purchaseOrders', 'read'],},
+  {key: 'QuoteRequests', label: 'Demandes de prix fournisseurs', parent: 'Purchases', path: '/demandes-devis-fournisseurs', permission: ['purchaseOrders', 'read'],},
   {key: 'PurchaseOrders', label: "Bons d'achat",parent: 'Purchases',path: '/bons-achat', permission: ['purchaseOrders', 'read'],},
   {key: 'ImportCosts', label: "Calcul de coût d'import",parent: 'Purchases',path: '/calcul-import', permission: ['importCosts', 'read'],},
   {key: 'NewImportCost', label: "Nouveau calcul d'import",parent: 'Purchases',path: '/calcul-import/nouveau', permission: ['importCosts', 'create'], hideInSidebar: true,},

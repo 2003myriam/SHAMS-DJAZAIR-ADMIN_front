@@ -155,7 +155,7 @@ function OfferDialog({ demande, offers, open, onOpenChange, onSaved }) {
           </div>
           {party && quotes.length > 0 && (
             <div className="grid gap-1.5">
-              <Label htmlFor="offer-quote">Réponse à la demande de devis</Label>
+              <Label htmlFor="offer-quote">Réponse à la demande de prix</Label>
               <select id="offer-quote" className="h-9 rounded-md border bg-background px-3 text-sm" value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
                 <option value="">— aucune —</option>
                 {quotes.map((q) => <option key={q._id} value={q._id}>{q.number} du {formatDate(q.issuedAt)}{q.status === 'repondue' ? ' (déjà répondue)' : ''}</option>)}

@@ -42,7 +42,7 @@ export function NewExpenseDialog({ open, onOpenChange, onSaved, balances }) {
 function ExpenseForm({ onDone, onCancel, balances }) {
   const tree = useCategories()
   const [form, setForm] = useState({
-    date: todayDZ(), categoryId: '', label: '', payee: '', period: '', account: 'caisse', method: 'especes', reference: '', note: '',
+    date: todayDZ(), categoryId: '', label: '', payee: '', employeeId: '', period: '', account: 'caisse', method: 'especes', reference: '', note: '',
   })
   const [rows, setRows] = useState(emptyVatRows('0'))
   const [other, setOther] = useState('')
@@ -56,18 +56,36 @@ function ExpenseForm({ onDone, onCancel, balances }) {
     return next
   })
   const read = readVatForm(rows, other)
-  const isSalary = tree && form.categoryId && tree.some((c) => c.name === 'Salaires' && c._id === form.categoryId)
+  // catégorie « Salaires » (ou une sous-catégorie, ou compte 631) : même règle que le serveur
+  const isSalary = !!form.categoryId && (tree || []).some((c) =>
+    (c.name === 'Salaires' || c.scfAccount?.startsWith('631')) && (c._id === form.categoryId || c.children?.some((x) => x._id === form.categoryId)))
+  const salaryMonth = form.period || form.date?.slice(0, 7)
+  const [salaries, setSalaries] = useState(null) // salariés + ce qui est déjà payé pour le mois
+  useEffect(() => {
+    if (!isSalary || !salaryMonth) return
+    let alive = true
+    axios.get(`${API}/expenses/salaries`, { headers: authHeaders(), params: { month: salaryMonth } })
+      .then((res) => { if (alive) setSalaries(res.data.data) })
+      .catch((error) => toast.error(errorMessage(error, 'Impossible de charger la liste des salariés.')))
+    return () => { alive = false }
+  }, [isSalary, salaryMonth])
+  const employee = isSalary ? salaries?.employees.find((e) => e._id === form.employeeId) : null
+  const paidList = (list) => list.map((x) => `${x.number} (${formatDA(x.total)} DA)`).join(', ')
+  // libellé proposé, tant que l'utilisateur ne l'a pas écrit lui-même
+  const autoLabel = isSalary ? (employee ? `Salaire ${employee.name} — ${monthLabel(salaryMonth)}` : `Salaires — ${monthLabel(salaryMonth)}`).slice(0, 200) : ''
+  const label = form.label || autoLabel
   const balance = balances?.[form.account]
   const after = read.totals && balance !== undefined ? balance - read.totals.total : null
 
   const submit = async () => {
     if (!form.categoryId) return toast.error('Choisissez la catégorie.')
-    if (form.label.trim().length < 2) return toast.error('Indiquez le libellé de la dépense.')
+    if (label.trim().length < 2) return toast.error('Indiquez le libellé de la dépense.')
     if (read.error) return toast.error(read.error)
     setSending(true)
     try {
       const res = await axios.post(`${API}/expenses`, {
-        ...form, period: form.period || null, vatLines: read.lines, other: read.other, expectedTotal: read.totals.total,
+        ...form, label, payee: employee ? employee.name : form.payee, employeeId: employee?._id || null,
+        period: form.period || (isSalary ? salaryMonth : null), vatLines: read.lines, other: read.other, expectedTotal: read.totals.total,
       }, { headers: authHeaders() })
       notify(res.data)
       if (file) {
@@ -97,20 +115,34 @@ function ExpenseForm({ onDone, onCancel, balances }) {
           <Input id="exp-date" type="date" max={todayDZ()} value={form.date} onChange={(e) => set('date')(e.target.value)} />
         </Field>
         <Field id="exp-label" label="Libellé">
-          <Input id="exp-label" maxLength={200} value={form.label} onChange={(e) => set('label')(e.target.value)} placeholder="Ex : facture Sonelgaz novembre" />
+          <Input id="exp-label" maxLength={200} value={form.label} onChange={(e) => set('label')(e.target.value)} placeholder={autoLabel || 'Ex : facture Sonelgaz novembre'} />
         </Field>
-        <Field id="exp-payee" label="Payé à (facultatif)">
-          <Input id="exp-payee" maxLength={150} value={form.payee} onChange={(e) => set('payee')(e.target.value)} />
-        </Field>
+        {isSalary ? (
+          <SelectField id="exp-employee" label="Salarié" value={form.employeeId || 'all'} onChange={(v) => set('employeeId')(v === 'all' ? '' : v)}
+            options={{ all: 'Tous les salariés (total du mois)', ...Object.fromEntries((salaries?.employees || []).map((e) => [e._id, `${e.name}${e.position ? ` — ${e.position}` : ''}${e.isActive ? '' : ' (compte désactivé)'}${e.paid.length ? ' · déjà payé' : ''}`])) }} />
+        ) : (
+          <Field id="exp-payee" label="Payé à (facultatif)">
+            <Input id="exp-payee" maxLength={150} value={form.payee} onChange={(e) => set('payee')(e.target.value)} />
+          </Field>
+        )}
         {(isSalary || form.period) && (
           <Field id="exp-period" label="Mois concerné" hint="Ex : salaires de novembre payés début décembre.">
-            <Input id="exp-period" type="month" value={form.period} onChange={(e) => set('period')(e.target.value)} />
+            <Input id="exp-period" type="month" value={form.period || (isSalary ? salaryMonth : '')} onChange={(e) => set('period')(e.target.value)} />
           </Field>
         )}
       </div>
       <VatLinesEditor rows={rows} onRows={setRows} other={other} onOther={setOther} htLabel="Montant HT (DA) — sans TVA : laissez 0 %" />
+      {employee?.paid.length > 0 && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">Déjà payé à {employee.name} pour {monthLabel(salaryMonth)} : {paidList(employee.paid)}.</p>
+      )}
+      {isSalary && salaries?.wholeTeam.length > 0 && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">Un total pour toute l'équipe est déjà enregistré pour {monthLabel(salaryMonth)} : {paidList(salaries.wholeTeam)}. Vérifiez que ce salaire n'y est pas déjà compté.</p>
+      )}
+      {isSalary && !employee && salaries?.employees.some((e) => e.paid.length > 0) && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">Déjà payés séparément pour {monthLabel(salaryMonth)} : {salaries.employees.filter((e) => e.paid.length).map((e) => e.name).join(', ')}. Ne les comptez pas dans le total.</p>
+      )}
       {isSalary && (
-        <SalarySickPanel month={form.period || form.date?.slice(0, 7)} onApply={(amount, text) => {
+        <SalarySickPanel key={form.employeeId} employeeId={form.employeeId} month={salaryMonth} onApply={(amount, text) => {
           const current = parseDA(rows[0]?.ht) || 0
           if (amount > current) return toast.error('La déduction dépasse le montant saisi : saisissez d\'abord le total des salaires.')
           setRows((r) => [{ ...r[0], ht: toInputDA(current - amount) }, ...r.slice(1)])

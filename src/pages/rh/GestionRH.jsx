@@ -1,8 +1,8 @@
-// Gestion RH (/rh) — admin et RH : demandes de documents, arrêts maladie, fiches de paie, dossiers employés,
-// et (admin) la signature et le cachet de la société.
+// Gestion RH (/rh) — admin et RH : demandes de documents, arrêts maladie, fiches de paie, dossiers employés.
+// La signature et le cachet se déposent dans Administration > Société et facturation (admin).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Download, FileCheck2, Search, Stethoscope } from 'lucide-react'
+import { Download, FileCheck2, Plus, Search, Stethoscope } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -10,9 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Header } from '@/layouts/header'
 import { Main } from '@/layouts/main'
-import { useAuthStore } from '@/stores/auth-store'
 import { downloadFile } from '@/lib/download'
-import { refreshMarks } from '@/lib/pdfMarks'
 import { API, formatDate } from '../demandes/pipeline'
 import { Field, ReasonForm, SelectField } from '../finance/common'
 import { CONTRACTS, REQUEST_KINDS, REQUEST_STATUS, ROLE_LABELS, SICK_STATUS, State, api, frDay, fullName, monthLabel, run, todayDZ } from './hrCommon'
@@ -88,7 +86,7 @@ function RequestsTab({ onChanged }) {
           </DialogHeader>
           {gen && (
             <div className="grid gap-3">
-              {marks.signature ? <label className="flex items-center gap-2 text-sm"><Checkbox checked={gen.signature} onCheckedChange={(v) => setGen((g) => ({ ...g, signature: !!v }))} /> Ajouter la signature</label> : <p className="text-sm text-muted-foreground">Aucune signature enregistrée (onglet Signature et cachet, admin).</p>}
+              {marks.signature ? <label className="flex items-center gap-2 text-sm"><Checkbox checked={gen.signature} onCheckedChange={(v) => setGen((g) => ({ ...g, signature: !!v }))} /> Ajouter la signature</label> : <p className="text-sm text-muted-foreground">Aucune signature enregistrée (l'admin la dépose dans Administration, page « Société et facturation »).</p>}
               {marks.stamp ? <label className="flex items-center gap-2 text-sm"><Checkbox checked={gen.stamp} onCheckedChange={(v) => setGen((g) => ({ ...g, stamp: !!v }))} /> Ajouter le cachet</label> : <p className="text-sm text-muted-foreground">Aucun cachet enregistré.</p>}
             </div>
           )}
@@ -157,6 +155,47 @@ function SickTab({ employees, onChanged }) {
             onSubmit={async (reason) => { if (await run(() => api.send('patch', `/hr/sick-leaves/${cancel._id}`, { action: 'annule', reason }))) { setCancel(null); done() } }} />}
         </DialogContent>
       </Dialog>
+    </>
+  )
+}
+
+// ---------- congés : dates notées par le RH, affichées au paiement du salaire (rien d'autre) ----------
+function LeavesTab({ employees }) {
+  const empty = { userId: '', startDay: '', endDay: '' }
+  const [list, setList] = useState(null)
+  const [form, setForm] = useState(empty)
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(() => { run(() => api.get('/hr/leaves')).then((r) => { if (r) setList(r.data.data) }) }, [])
+  useEffect(() => { load() }, [load])
+  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
+  const add = async () => {
+    setBusy(true)
+    if (await run(() => api.send('post', '/hr/leaves', form))) { setForm(empty); load() }
+    setBusy(false)
+  }
+  return (
+    <>
+      <p className="mb-3 text-sm text-muted-foreground">Notez ici qui a pris un congé : l'information s'affiche dans Dépenses au moment de payer son salaire. Rien n'est déduit.</p>
+      <div className="mb-4 grid items-end gap-3 rounded-lg border bg-card p-4 md:grid-cols-[1fr_11rem_11rem_auto]">
+        <SelectField id="leave-user" label="Employé" value={form.userId} onChange={set('userId')} options={employees} placeholder="Choisir" />
+        <Field id="leave-start" label="Du"><Input id="leave-start" type="date" value={form.startDay} onChange={(e) => set('startDay')(e.target.value)} /></Field>
+        <Field id="leave-end" label="Au (inclus)"><Input id="leave-end" type="date" min={form.startDay} value={form.endDay} onChange={(e) => set('endDay')(e.target.value)} /></Field>
+        <Button disabled={busy || !form.userId || !form.startDay || !form.endDay} onClick={add}><Plus /> Noter le congé</Button>
+      </div>
+      {!list ? <p className="text-sm text-muted-foreground">Chargement...</p> : list.length === 0 ? <p className="produits__empty">Aucun congé noté.</p> : (
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="demande-lines money-table">
+            <thead><tr><th className="ps-3">Employé</th><th>Du</th><th>Au</th><th>Jours</th><th>Noté par</th><th className="pe-3 text-end"></th></tr></thead>
+            <tbody>{list.map((l) => (
+              <tr key={l._id}>
+                <td className="ps-3 font-medium">{fullName(l.userId)}</td>
+                <td>{frDay(l.startDay)}</td><td>{frDay(l.endDay)}</td><td>{l.days}</td><td>{fullName(l.createdBy)}</td>
+                <td className="pe-3 text-end"><Button size="sm" variant="ghost" onClick={async () => { if (window.confirm(`Retirer ce congé de ${fullName(l.userId)} ?`) && await run(() => api.send('patch', `/hr/leaves/${l._id}/cancel`))) load() }}>Retirer</Button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
     </>
   )
 }
@@ -281,38 +320,8 @@ function FilesTab({ list, reload }) {
   )
 }
 
-// ---------- signature et cachet (admin) ----------
-function MarksTab() {
-  const [marks, setMarks] = useState(null)
-  const load = useCallback(() => { run(() => api.get('/hr/marks')).then((r) => { if (r) setMarks(r.data.data) }) }, [])
-  useEffect(() => { load() }, [load])
-  const row = (which, label, has) => (
-    <div className="invoice-panel flex flex-wrap items-center gap-3">
-      <strong className="w-28">{label}</strong>
-      {has ? <span className="invoice-state invoice-state--paid">enregistrée</span> : <span className="invoice-state">aucune</span>}
-      <div className="ms-auto flex gap-2">
-        {has && <Button size="sm" variant="ghost" onClick={() => downloadFile(`${API}/hr/marks/${which}/preview`, `${which}.png`)}><Download /> Voir</Button>}
-        <UploadButton label={has ? 'Remplacer' : 'Déposer l\'image'} accept=".png,.jpg,.jpeg" onFile={async (f) => { const r = await run(() => api.upload('put', `/hr/marks/${which}`, f)); if (r) { refreshMarks(); setMarks(r.data.data) } }} />
-        {has && <Button size="sm" variant="ghost" onClick={async () => { if (!window.confirm(`Retirer ${label.toLowerCase()} ?`)) return; const r = await run(() => api.send('delete', `/hr/marks/${which}`)); if (r) { refreshMarks(); setMarks(r.data.data) } }}>Retirer</Button>}
-      </div>
-    </div>
-  )
-  if (!marks) return <p className="text-sm text-muted-foreground">Chargement...</p>
-  return (
-    <div className="grid max-w-3xl gap-3">
-      <p className="text-sm text-muted-foreground">
-        Image PNG à fond transparent de préférence (2 Mo au plus). Elle reste sur le serveur : personne ne peut la télécharger à part vous, et elle n'est posée que si
-        la case est cochée au moment du téléchargement d'un document (attestation, facture, proforma, bon de livraison, service fait, bon d'achat). Chaque pose est notée dans le journal.
-      </p>
-      {row('signature', 'Signature', marks.signature)}
-      {row('cachet', 'Cachet', marks.stamp)}
-    </div>
-  )
-}
-
 function GestionRH() {
-  const isAdmin = useAuthStore((s) => s.auth.user?.role) === 'admin'
-  const TABS = { demandes: 'Demandes de documents', arrets: 'Arrêts maladie', paie: 'Fiches de paie', dossiers: 'Dossiers employés', ...(isAdmin ? { cachet: 'Signature et cachet' } : {}) }
+  const TABS = { demandes: 'Demandes de documents', arrets: 'Arrêts maladie', conges: 'Congés', paie: 'Fiches de paie', dossiers: 'Dossiers employés' }
   const [params, setParams] = useSearchParams()
   const tab = TABS[params.get('onglet')] ? params.get('onglet') : 'demandes'
   const [overview, setOverview] = useState(null)
@@ -345,9 +354,9 @@ function GestionRH() {
         </div>
         {tab === 'demandes' && <RequestsTab onChanged={changed} />}
         {tab === 'arrets' && <SickTab employees={options} onChanged={changed} />}
+        {tab === 'conges' && <LeavesTab employees={options} />}
         {tab === 'paie' && <PayslipsTab onChanged={changed} />}
         {tab === 'dossiers' && <FilesTab list={employees} reload={changed} />}
-        {tab === 'cachet' && isAdmin && <MarksTab />}
       </Main>
     </>
   )
